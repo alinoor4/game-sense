@@ -24,10 +24,11 @@ Feature list (each maps to a phase):
 | Lineup maps: clickable callouts and grenade lineups | Phase 7 |
 | Admin: lessons, games (with sections and ranks), maps (callouts and lineups), users | Phase 8 |
 | Production mode, project README | Phase 9 |
+| 3D models: the aim trainer's room and targets, the peek-advantage corner seen from above or through either player's eyes, the counter-strafe range, a 3D view of each lineup map with every throw's flight path | Phase 10 |
 
 ## 2. Repository layout
 
-The finished project looks exactly like this. Lines marked `S` come ready-made from the starter (phase 0); you create the rest. Do not add other top-level folders.
+The finished project looks exactly like this. Lines marked `S` come ready-made from the starter (phase 0), lines marked `S10` from `plan/starter-3d/` (phase 10); you create the rest. Do not add other top-level folders.
 
 ```
 Game Sense/
@@ -69,12 +70,12 @@ Game Sense/
 │     ├─ me.test.js
 │     └─ admin.test.js
 └─ client/
-   ├─ package.json            S
+   ├─ package.json            S (S10: adds three)
    ├─ vite.config.js          S
    ├─ index.html              S
    ├─ public/
    │  ├─ favicon.svg          S
-   │  └─ maps/training-yard.svg   S
+   │  └─ maps/training-yard.svg   S (S10: the same map with its size set)
    └─ src/
       ├─ main.jsx             S
       ├─ App.jsx              S placeholder; you replace it in phase 2 (all routes)
@@ -91,7 +92,8 @@ Game Sense/
       │  ├─ peek.js           S
       │  ├─ *.test.js         S (one per logic file above)
       │  ├─ tools.js          (phase 3)
-      │  └─ slug.js, slug.test.js   (phase 8)
+      │  ├─ slug.js, slug.test.js   (phase 8)
+      │  └─ 3d/               S10 (world, models, blockouts, scenes, stage, and their tests; uses three.js)
       ├─ context/
       │  ├─ AuthContext.jsx   S
       │  └─ CatalogContext.jsx    S
@@ -102,6 +104,7 @@ Game Sense/
       │  ├─ Layout.jsx, SearchPalette.jsx, RequireAuth.jsx, RequireAdmin.jsx, Field.jsx, Markdown.jsx   S
       │  ├─ Sidebar.jsx       (phase 3)
       │  ├─ MapStage.jsx      (phase 7)
+      │  ├─ MapScene.jsx      (phase 10: the 3D lineup view)
       │  └─ AdminNav.jsx, FormError.jsx   (phase 8)
       ├─ demos/               (phase 6: AimTrainer, PeekAdvantage, CounterStrafe, CrosshairCompare, LessonDemo)
       └─ pages/               (one file per route; NotFoundPage.jsx is S; admin pages in pages/admin/)

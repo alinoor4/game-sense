@@ -4,7 +4,7 @@ You are the engineer building **Game Sense**: a "W3Schools for gamers". It teach
 
 This folder is the complete specification. Follow it exactly. Where it describes behaviour, implement that behaviour and nothing more.
 
-**Good news:** the hard, easy-to-get-wrong parts are already written and tested in `plan/starter/`: the whole server (API, database, auth, tests), the seed script, and the client's logic layer (API client, auth and catalog state, and the maths behind every tool). Your work is: install the starter, write the lesson content, and build the React pages on top.
+**Good news:** the hard, easy-to-get-wrong parts are already written and tested in `plan/starter/`: the whole server (API, database, auth, tests), the seed script, and the client's logic layer (API client, auth and catalog state, and the maths behind every tool). Your work is: install the starter, write the lesson content, and build the React pages on top. Phase 10 adds 3D models the same way: its hard parts (the models, the scenes, the cameras and the renderer) are written and tested in `plan/starter-3d/`.
 
 ## How to work
 
@@ -28,6 +28,7 @@ This folder is the complete specification. Follow it exactly. Where it describes
 | 7 | `05-tools.md` | Lineup maps | [x] |
 | 8 | `06-admin.md` | Admin panel | [x] |
 | 9 | `07-finish.md` | Production mode, README, final checks | [x] |
+| 10 | `08-3d.md` | 3D models: aim trainer, peek advantage, counter-strafe, lineup maps | [ ] |
 
 ## Fixed technology choices
 
@@ -39,18 +40,19 @@ These are decided and installed by the starter. Do not change, upgrade, replace 
 | Language | JavaScript only, ES modules (`import`/`export`) everywhere. **No TypeScript.** |
 | Server | Express 5, Mongoose 9, `jsonwebtoken`, `bcryptjs`, `cookie-parser`, `helmet`, `express-rate-limit`, `mongodb-memory-server` |
 | Client | React 19, `react-router-dom` 7, Vite 8, `react-markdown`, `remark-gfm` |
+| 3D (phase 10) | `three` (three.js) 0.187, used directly, plus its own add-ons (`three/addons/...`). Every model is built in code from simple shapes in `client/src/lib/3d/models.js`: no model files, no Blender, no React wrapper |
 | Styling | One hand-written stylesheet, `client/src/styles.css` (in the starter). **No Tailwind, no Bootstrap, no CSS-in-JS, no component library.** |
 | Tests | Node's built-in runner (`node --test`) with `node:assert/strict`. **No Jest, no Vitest, no supertest.** |
 | Lint | ESLint 9 (not 10: the React plugin does not support 10 yet) |
 
-**Never run `npm install <anything>`.** The only install command in this whole plan is `npm run install:all`. Forbidden in particular: axios, Redux, Zustand, React Query, SWR, dotenv, nodemon, cors, concurrently, cross-env, multer, Tailwind, any UI kit, icon package, chart, date or form library. The platform already covers them: `fetch`, React state and context, `process.loadEnvFile`, `node --watch`, the Vite proxy, `<dialog>`, `<canvas>`.
+**Never run `npm install <anything>`.** The only install command in this whole plan is `npm run install:all`. Forbidden in particular: axios, Redux, Zustand, React Query, SWR, dotenv, nodemon, cors, concurrently, cross-env, multer, Tailwind, any UI kit, icon package, chart, date or form library, and any 3D package besides `three` (`@react-three/fiber`, `@react-three/drei`, model loaders, physics engines). The platform already covers them: `fetch`, React state and context, `process.loadEnvFile`, `node --watch`, the Vite proxy, `<dialog>`, `<canvas>`, and three.js's own add-ons. Phase 10 gets `three` through the `client/package.json` it copies from `plan/starter-3d/`, then `npm run install:all`.
 
 If you believe you need another package, the approach is wrong. Re-read the step. If still blocked, stop and report (see "When you are stuck").
 
 ## Rules that apply to every line you write
 
 1. **Scope.** Build what the plan says. No extra features, pages, fields, endpoints, options, animations or abstractions. No TODO comments, no placeholder pages.
-2. **Starter files are finished.** Do not edit any file that came from `plan/starter/`, with exactly three exceptions that the plan names: `client/src/App.jsx` (you replace it in phase 2), `client/src/styles.css` (you may append page-specific rules at the bottom), and the seed lessons folder (you add files in phase 1). If a starter file seems wrong, stop and report.
+2. **Starter files are finished.** Do not edit any file that came from `plan/starter/`, with exactly three exceptions that the plan names: `client/src/App.jsx` (you replace it in phase 2), `client/src/styles.css` (you may append page-specific rules at the bottom), and the seed lessons folder (you add files in phase 1). The files phase 10 copies from `plan/starter-3d/` are starter files too. If a starter file seems wrong, stop and report.
 3. **The API contract in `01-spec.md` is law.** The server already implements it. Call it exactly as documented.
 4. **Names.** Use the exact file paths, component names, function names and CSS class names given.
 5. **Security, never skip:**
@@ -58,11 +60,11 @@ If you believe you need another package, the approach is wrong. Re-read the step
    - Never store the user or a token in `localStorage`. Login state lives in the httpOnly cookie and in `AuthContext`.
    - Hiding a link is not protection: admin pages also check `user.role` (the `RequireAdmin` component), and the server enforces it again.
    - Never put secrets in client code. Never commit `server/.env`.
-6. **Accessibility, never skip:** every input has a visible label; every button is a `<button>` and every navigation is a `<Link>` or `<a>`; images have `alt`; every canvas tool has text instructions and shows its results as text too; focus must stay visible (do not remove outlines).
+6. **Accessibility, never skip:** every input has a visible label; every button is a `<button>` and every navigation is a `<Link>` or `<a>`; images have `alt`; every canvas tool, 2D or 3D, has text instructions and shows its results as text too; focus must stay visible (do not remove outlines).
 7. **Three states.** Every page that loads data shows loading, error (with the server's message) and loaded. Every form shows the server's field errors next to the fields.
 8. **Comments.** Only to explain *why* something non-obvious is done.
 9. **Tests.** Never delete, skip or weaken a test. Fix the code. If a starter test fails, you broke something or the environment is wrong: stop and report.
-10. **Content honesty.** Lessons teach principles. Do not invent exact game statistics (damage numbers, patch numbers, cooldowns), pro player quotes or playlist share codes. Do not copy text from other websites. Do not download or use images, logos, map art or footage from any game.
+10. **Content honesty.** Lessons teach principles. Do not invent exact game statistics (damage numbers, patch numbers, cooldowns), pro player quotes or playlist share codes. Do not copy text from other websites. Do not download or use images, logos, map art or footage from any game. This includes 3D: no downloaded models, characters, textures or environment images; every 3D model is built in code.
 
 ## Commands
 
@@ -102,6 +104,7 @@ Demo accounts created by `npm run seed`:
 - **React 19**: do not `import React from 'react'`. Import only the hooks you use.
 - **`react-router-dom`**: use only `BrowserRouter`, `Routes`, `Route`, `Link`, `NavLink`, `Navigate`, `Outlet`, `useParams`, `useNavigate`, `useLocation`. No loaders, no actions, no `createBrowserRouter`.
 - **ESLint is strict about hooks and undefined names.** An undefined component or variable fails `npm run check`. Warnings from `react-hooks/exhaustive-deps` must be fixed by listing the dependency, not by disabling the rule.
+- **3D needs WebGL** (phase 10). Every current desktop and phone browser has it, but it can be switched off (for example with hardware acceleration disabled on some machines). The 3D components then show a notice and the rest of the page keeps working. A 3D view that stays empty while `webglAvailable()` is true is a bug: see the end of `08-3d.md`.
 
 ## When you are stuck
 
@@ -122,5 +125,6 @@ Do not build these. If the user asks for one later, it is new work.
 - File or image uploads (admins paste a URL, or put a file in `client/public/maps/`).
 - Email (verification, password reset), social login, payments, comments, ratings, leaderboards, saved drill scores.
 - Real game footage, real game maps, real spray patterns, real playlist share codes. The data model has fields (`clipUrl`, `playlistCode`, map `imageUrl`) where an admin can add their own later.
-- Server-side search, pagination, translations, a recoil trainer, 3D or WebGL.
+- Server-side search, pagination, translations, a recoil trainer.
+- Beyond phase 10's 3D: model files (`.glb`, `.gltf`, `.obj`, `.fbx`), detailed or animated characters, physics, VR, a first-person 3D aim trainer with pointer lock, 3D in the admin map editor, and 3D for the crosshair tools.
 - Deployment to a host. Phase 9 makes the app runnable as one Node service; it does not deploy it.
