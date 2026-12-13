@@ -80,5 +80,5 @@ Commit `phase 9: readme and final checks`.
 
 - [ ] All eleven sweep checks pass.
 - [ ] `README.md` exists in the project root with the ten sections.
-- [ ] All ten phases are ticked in `plan/plan.md`.
+- [ ] Phases 0 to 9 are ticked in `plan/plan.md` (phase 10 comes after this one).
 - [ ] The final report is written.

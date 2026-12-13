@@ -11,7 +11,7 @@ Goal: the project folder contains the starter, everything installs, `npm run che
    From the project root, in Git Bash: `cp -r plan/starter/. .`
    In PowerShell: `Copy-Item -Path plan\starter\* -Destination . -Recurse -Force; Copy-Item plan\starter\.gitignore .`
 
-   Verify: the project root now contains `package.json`, `package-lock.json`, `eslint.config.js`, `.gitignore`, `server/`, `client/`, `plan/`. Do not delete `plan/starter/`; it stays as the pristine reference.
+   Verify: the project root now contains `package.json`, `package-lock.json`, `eslint.config.js`, `.gitignore`, `server/`, `client/`, `plan/`. Do not delete `plan/starter/`; it stays as the pristine reference. Do not copy `plan/starter-3d/` now: it belongs to phase 10.
 
 3. **Start git.** If the project root is not a git repository yet, run `git init`. Commit nothing yet.
 
