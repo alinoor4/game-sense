@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SENS_GAMES, convertSensitivity, edpi, cmPer360 } from '../src/lib/sensitivity.js';
-import { DEFAULT_CROSSHAIR, CROSSHAIR_LIMITS, crosshairRects, cs2Commands, valorantSettings } from '../src/lib/crosshair.js';
+import { DEFAULT_CROSSHAIR, CROSSHAIR_LIMITS, CROSSHAIR_PRESETS, presetOf, crosshairRects, cs2Commands, valorantSettings } from '../src/lib/crosshair.js';
 import { generateRoutine } from '../src/lib/routine.js';
 import { WEAKNESSES, SKILL_LABELS } from '../src/lib/constants.js';
 
@@ -95,4 +95,13 @@ test('routine: every choice in the Focus list has a label and its own drills and
     assert.notEqual(blocks[1].focus, mixed[1].focus, `isolation drills for ${weakness}`);
     assert.notEqual(blocks[3].focus, mixed[3].focus, `ranked focus for ${weakness}`);
   }
+});
+
+test('crosshair presets: inside the slider limits, and each found again from its shape', () => {
+  for (const { id, shape } of CROSSHAIR_PRESETS) {
+    for (const [key, [min, max]] of Object.entries(CROSSHAIR_LIMITS)) assert.ok(shape[key] >= min && shape[key] <= max, `${id} ${key}`);
+    assert.equal(presetOf({ ...DEFAULT_CROSSHAIR, ...shape }), id);
+  }
+  assert.equal(presetOf(DEFAULT_CROSSHAIR), 'classic');
+  assert.equal(presetOf({ ...DEFAULT_CROSSHAIR, gap: 9 }), '');
 });

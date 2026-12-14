@@ -13,7 +13,7 @@ export default function ActiveIndicator({ activeKey }) {
     const nav = indicator.parentElement;
 
     function place(jump) {
-      const link = nav.querySelector('a.active');
+      const link = nav.querySelector('.active'); // a nav's link, or a tab's label
       // nothing active, or it is folded away in a closed <details>
       if (!link || link.closest('details:not([open])')) {
         delete indicator.dataset.placed;

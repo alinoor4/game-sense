@@ -6,13 +6,20 @@ import { api } from '../lib/api.js';
 import { downloadText } from '../lib/browser.js';
 import { SKILL_LABELS, WEAKNESSES } from '../lib/constants.js';
 import { generateRoutine, routineToText } from '../lib/routine.js';
-import Field from '../components/Field.jsx';
+import Sandbox from '../components/Sandbox.jsx';
+import Slider from '../components/Slider.jsx';
+import Tabs from '../components/Tabs.jsx';
+
+const FOCUS_TABS = [['', 'No focus'], ...WEAKNESSES.map((w) => [w, w[0].toUpperCase() + w.slice(1), SKILL_LABELS[w]])];
 
 // Mounted once we know who is logged in, so the fields start from the saved plan.
 function Planner() {
   const { user, setUser } = useAuth();
-  const [minutes, setMinutes] = useState(String(user?.profile.dailyMinutes ?? 145));
-  const [weakness, setWeakness] = useState(user?.profile.weakness ?? '');
+  // where the fields start, and what Reset goes back to
+  const startMinutes = String(user?.profile.dailyMinutes ?? 145);
+  const startWeakness = user?.profile.weakness ?? '';
+  const [minutes, setMinutes] = useState(startMinutes);
+  const [weakness, setWeakness] = useState(startWeakness);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(null);
@@ -37,96 +44,107 @@ function Planner() {
     }
   }
 
+  function changeMinutes(value) {
+    setMinutes(value);
+    setSaved(false);
+  }
+
+  function reset() {
+    setMinutes(startMinutes);
+    setWeakness(startWeakness);
+    setSaved(false);
+    setError(null);
+  }
+
   return (
-    <>
-      <div className="card form-grid">
-        <Field label="Minutes available today">
-          <input
-            type="number"
+    <Sandbox title="Routine" onReset={reset} config={routineToText(blocks)}>
+      <div className="sandbox-split sandbox-split-aside">
+        <div className="sandbox-section">
+          <Slider
+            label="Minutes available today"
+            value={minutes}
             min={30}
             max={480}
             step={5}
-            value={minutes}
-            onChange={(e) => {
-              setMinutes(e.target.value);
-              setSaved(false);
-            }}
+            onChange={changeMinutes}
+            readout={
+              <input type="number" min={30} max={480} step={5} aria-label="Minutes available today" value={minutes} onChange={(e) => changeMinutes(e.target.value)} />
+            }
           />
-        </Field>
-        <Field label="Focus">
-          <select
-            value={weakness}
-            onChange={(e) => {
-              setWeakness(e.target.value);
-              setSaved(false);
-            }}
-          >
-            <option value="">No specific focus</option>
-            {WEAKNESSES.map((w) => (
-              <option key={w} value={w}>
-                {SKILL_LABELS[w]}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
+          <div className="control">
+            <span className="control-label">Focus</span>
+            <Tabs
+              label="Focus"
+              options={FOCUS_TABS}
+              value={weakness}
+              onChange={(next) => {
+                setWeakness(next);
+                setSaved(false);
+              }}
+            />
+          </div>
 
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Minutes</th>
-              <th>Block</th>
-              <th>Focus</th>
-            </tr>
-          </thead>
-          <tbody>
-            {blocks.map((block) => (
-              <tr key={block.key}>
-                <td>{block.minutes}</td>
-                <td>{block.link ? <Link to={block.link}>{block.label}</Link> : block.label}</td>
-                <td>{block.focus}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td>{total}</td>
-              <th scope="row">Total</th>
-              <td />
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      {adjusted && <p className="muted">Plans are made for 30 to 480 minutes; this one was adjusted.</p>}
+          <div className="row">
+            <button type="button" className="btn" onClick={() => downloadText('daily-routine.txt', routineToText(blocks))}>
+              Download (.txt)
+            </button>
+            {user && (
+              // aria-disabled instead of disabled: a disabled button drops keyboard focus while it saves.
+              <button type="button" className="btn btn-primary" aria-disabled={saving} onClick={save}>
+                {saving ? 'Saving…' : 'Save as my daily plan'}
+              </button>
+            )}
+          </div>
+          {!user && (
+            <p className="muted">
+              <Link to="/login">Log in</Link> to save this plan to your dashboard.
+            </p>
+          )}
+          {saved && (
+            <p className="alert alert-ok" role="status">
+              Saved.
+            </p>
+          )}
+          {error && (
+            <p className="alert alert-error" role="alert">
+              {error.message}
+            </p>
+          )}
+        </div>
 
-      <div className="row">
-        <button type="button" className="btn" onClick={() => downloadText('daily-routine.txt', routineToText(blocks))}>
-          Download (.txt)
-        </button>
-        {user && (
-          // aria-disabled instead of disabled: a disabled button drops keyboard focus while it saves.
-          <button type="button" className="btn btn-primary" aria-disabled={saving} onClick={save}>
-            {saving ? 'Saving…' : 'Save as my daily plan'}
-          </button>
-        )}
+        <div className="sandbox-section">
+          <div className="table-wrap">
+            <table className="plan">
+              <thead>
+                <tr>
+                  <th>Minutes</th>
+                  <th>Block</th>
+                  <th>Focus</th>
+                </tr>
+              </thead>
+              {/* keyed by focus, so the new drills fade in */}
+              <tbody key={weakness} className="mode-content">
+                {blocks.map((block) => (
+                  <tr key={block.key}>
+                    <td>{block.minutes}</td>
+                    <td>{block.link ? <Link to={block.link}>{block.label}</Link> : block.label}</td>
+                    <td>{block.focus}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>{total}</td>
+                  <th scope="row">Total</th>
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          {adjusted && <p className="muted">Plans are made for 30 to 480 minutes; this one was adjusted.</p>}
+        </div>
       </div>
-      {!user && (
-        <p className="muted">
-          <Link to="/login">Log in</Link> to save this plan to your dashboard.
-        </p>
-      )}
-      {saved && (
-        <p className="alert alert-ok" role="status">
-          Saved.
-        </p>
-      )}
-      {error && (
-        <p className="alert alert-error" role="alert">
-          {error.message}
-        </p>
-      )}
-    </>
+    </Sandbox>
   );
 }
 
@@ -140,7 +158,7 @@ export default function RoutinePage() {
         <Link to="/tools">← All tools</Link>
       </p>
       <h1>Daily Routine</h1>
-      {loading ? <p className="muted">Loading…</p> : <Planner />}
+      {loading ? <div className="sandbox sandbox-section muted">Loading…</div> : <Planner />}
     </div>
   );
 }

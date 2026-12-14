@@ -2,18 +2,24 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePageTitle } from '../hooks/usePageTitle.js';
 import { SENS_GAMES, convertSensitivity, edpi, cmPer360 } from '../lib/sensitivity.js';
-import Field from '../components/Field.jsx';
+import Sandbox from '../components/Sandbox.jsx';
+import Slider from '../components/Slider.jsx';
+import Tabs from '../components/Tabs.jsx';
 
 const gameName = (id) => SENS_GAMES.find((g) => g.id === id).name;
+// What fits on a tab; the full name is its tooltip.
+const SHORT = { cs2: 'CS2', valorant: 'Valorant', apex: 'Apex', overwatch2: 'OW2', cod: 'CoD', fortnite: 'Fortnite', r6: 'R6' };
+const GAME_TABS = SENS_GAMES.map((g) => [g.id, SHORT[g.id] ?? g.name, g.name]);
+const START = { fromGame: 'cs2', toGame: 'valorant', sens: '2', dpi: '800' };
 
 export default function SensitivityPage() {
   usePageTitle('Sensitivity Converter');
-  const [fromGame, setFromGame] = useState('cs2');
-  const [toGame, setToGame] = useState('valorant');
-  const [sens, setSens] = useState('2');
-  const [fromDpi, setFromDpi] = useState('800');
+  const [fromGame, setFromGame] = useState(START.fromGame);
+  const [toGame, setToGame] = useState(START.toGame);
+  const [sens, setSens] = useState(START.sens);
+  const [fromDpi, setFromDpi] = useState(START.dpi);
   const [differentDpi, setDifferentDpi] = useState(false);
-  const [toDpi, setToDpi] = useState('800');
+  const [toDpi, setToDpi] = useState(START.dpi);
   const [copied, setCopied] = useState(false);
 
   const dpiTo = differentDpi ? Number(toDpi) : Number(fromDpi);
@@ -26,11 +32,36 @@ export default function SensitivityPage() {
     setTimeout(() => setCopied(false), 1500);
   }
 
-  const gameOptions = SENS_GAMES.map((g) => (
-    <option key={g.id} value={g.id}>
-      {g.name}
-    </option>
-  ));
+  function reset() {
+    setFromGame(START.fromGame);
+    setToGame(START.toGame);
+    setSens(START.sens);
+    setFromDpi(START.dpi);
+    setDifferentDpi(false);
+    setToDpi(START.dpi);
+  }
+
+  const config =
+    converted === null
+      ? ''
+      : [
+          `${gameName(fromGame)}: sensitivity ${sens} at ${fromDpi} DPI`,
+          `${gameName(toGame)}: sensitivity ${converted.toFixed(3)} at ${dpiTo} DPI`,
+          `${cm.toFixed(1)} cm per 360°`,
+        ].join('\n');
+
+  // A number field to type into, with a slider below it to scrub. Both write the same value.
+  const dpiSlider = (label, value, set) => (
+    <Slider
+      label={label}
+      value={value}
+      min={200}
+      max={3200}
+      step={50}
+      onChange={set}
+      readout={<input type="number" min="1" step="50" aria-label={label} value={value} onChange={(e) => set(e.target.value)} />}
+    />
+  );
 
   return (
     <div className="container stack">
@@ -39,85 +70,80 @@ export default function SensitivityPage() {
       </p>
       <h1>Sensitivity Converter</h1>
 
-      <div className="card">
-        <div className="form-grid">
-          <Field label="From game">
-            <select value={fromGame} onChange={(e) => setFromGame(e.target.value)}>
-              {gameOptions}
-            </select>
-          </Field>
-          <Field label="To game">
-            <select value={toGame} onChange={(e) => setToGame(e.target.value)}>
-              {gameOptions}
-            </select>
-          </Field>
-        </div>
-        <p>
-          <button
-            type="button"
-            className="btn btn-small"
-            onClick={() => {
-              setFromGame(toGame);
-              setToGame(fromGame);
-            }}
-          >
-            Swap games
-          </button>
-        </p>
-        <div className="form-grid">
-          <Field label="Your sensitivity in the first game">
-            <input type="number" min="0" step="0.001" value={sens} onChange={(e) => setSens(e.target.value)} />
-          </Field>
-          <Field label="Mouse DPI">
-            <input type="number" min="1" step="50" value={fromDpi} onChange={(e) => setFromDpi(e.target.value)} />
-          </Field>
-          {differentDpi && (
-            <Field label="DPI in the second game">
-              <input type="number" min="1" step="50" value={toDpi} onChange={(e) => setToDpi(e.target.value)} />
-            </Field>
-          )}
-        </div>
-        <label className="row">
-          <input type="checkbox" checked={differentDpi} onChange={(e) => setDifferentDpi(e.target.checked)} />I use a
-          different DPI in the second game
-        </label>
-      </div>
-
-      <div className="card stack" role="status">
-        {converted === null ? (
-          <p className="muted">Enter positive numbers to see the result.</p>
-        ) : (
-          <>
-            <div className="demo-stats">
-              <div>
-                <div className="stat">{converted.toFixed(3)}</div>
-                <div className="stat-label">Sensitivity in {gameName(toGame)}</div>
-              </div>
-              <div>
-                <div className="stat">{Math.round(edpi(Number(fromDpi), Number(sens)))}</div>
-                <div className="stat-label">eDPI in {gameName(fromGame)}</div>
-              </div>
-              <div>
-                <div className="stat">{Math.round(edpi(dpiTo, converted))}</div>
-                <div className="stat-label">eDPI in {gameName(toGame)}</div>
-              </div>
-              <div>
-                <div className="stat">{cm.toFixed(1)} cm</div>
-                <div className="stat-label">Mouse travel per 360°</div>
-              </div>
-              <div>
-                <div className="stat">{(cm / 2.54).toFixed(1)} in</div>
-                <div className="stat-label">The same in inches</div>
-              </div>
+      <Sandbox title="Converter" onReset={reset} config={config}>
+        <div className="sandbox-split">
+          <div className="sandbox-section">
+            <div className="control">
+              <span className="control-label">From game</span>
+              <Tabs label="From game" options={GAME_TABS} value={fromGame} onChange={setFromGame} />
             </div>
-            <p>
-              <button type="button" className="btn" onClick={copy}>
-                {copied ? 'Copied' : 'Copy sensitivity'}
-              </button>
-            </p>
-          </>
-        )}
-      </div>
+            <div className="control">
+              <span className="control-label">To game</span>
+              <Tabs label="To game" options={GAME_TABS} value={toGame} onChange={setToGame} />
+            </div>
+            <button
+              type="button"
+              className="btn btn-small"
+              onClick={() => {
+                setFromGame(toGame);
+                setToGame(fromGame);
+              }}
+            >
+              Swap games
+            </button>
+            <Slider
+              label="Sensitivity"
+              value={sens}
+              min={0.05}
+              max={10}
+              step={0.05}
+              onChange={setSens}
+              readout={
+                <input type="number" min="0" step="0.001" aria-label="Your sensitivity in the first game" value={sens} onChange={(e) => setSens(e.target.value)} />
+              }
+            />
+            {dpiSlider('Mouse DPI', fromDpi, setFromDpi)}
+            {differentDpi && dpiSlider('DPI in the second game', toDpi, setToDpi)}
+            <label className="row">
+              <input type="checkbox" checked={differentDpi} onChange={(e) => setDifferentDpi(e.target.checked)} />I use a different DPI in the second game
+            </label>
+          </div>
+
+          <div className="sandbox-section" role="status">
+            {converted === null ? (
+              <p className="muted">Enter positive numbers to see the result.</p>
+            ) : (
+              <>
+                <div>
+                  <div className="stat-label">Sensitivity in {gameName(toGame)}</div>
+                  <div className="readout-main">{converted.toFixed(3)}</div>
+                </div>
+                <dl className="readouts">
+                  <div>
+                    <dt>cm/360</dt>
+                    <dd>{cm.toFixed(1)} cm</dd>
+                  </div>
+                  <div>
+                    <dt>Inches/360</dt>
+                    <dd>{(cm / 2.54).toFixed(1)} in</dd>
+                  </div>
+                  <div>
+                    <dt>eDPI {SHORT[fromGame]}</dt>
+                    <dd>{Math.round(edpi(Number(fromDpi), Number(sens)))}</dd>
+                  </div>
+                  <div>
+                    <dt>eDPI {SHORT[toGame]}</dt>
+                    <dd>{Math.round(edpi(dpiTo, converted))}</dd>
+                  </div>
+                </dl>
+                <button type="button" className="btn btn-primary" onClick={copy}>
+                  {copied ? 'Copied' : 'Copy sensitivity'}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </Sandbox>
 
       <p className="muted">
         eDPI only compares settings inside one game. Distance per 360° is what stays the same when you switch games.

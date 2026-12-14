@@ -29,6 +29,8 @@
   --rise-shift: 8px;     /* the landing page entrance */
   --drawer-shift: -100%; /* where the phone menu comes from */
   --arrow-shift: 3px;    /* a row's arrow on hover */
+  --swap-scale: 0.75;    /* the copy and tick icons as they trade places */
+  --thumb-scale: 1.15;   /* a slider's thumb while it is held */
   --header-h: 56px;
   --radius: 8px;
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -128,11 +130,13 @@ img, video, canvas { max-width: 100%; }
 @media (min-width: 1280px) {
   .docs { grid-template-columns: 250px minmax(0, 1fr) 200px; }
   .toc { display: block; }
+  .docs-wide { grid-template-columns: 250px minmax(0, 1fr); } /* nothing to list on the right */
 }
+/* a tool's sandbox may be wider than a text column; lessons keep theirs */
+.docs-wide .container:has(.sandbox) { max-width: 80rem; }
+.docs-wide .container:has(.sandbox) > p { max-width: 68ch; }
 .docs .container { max-width: calc(68ch + 3rem); padding: 2.25rem 1.5rem 4rem; }
-/* the map and its 3D view sit side by side, which 68ch would squeeze; the text there keeps the measure */
-.docs .container:has(.lineup-views) { max-width: 60rem; }
-.docs .container:has(.lineup-views) > p { max-width: 68ch; }
+.docs-wide .container:has(.lineup-views) { max-width: none; } /* the map takes all the room there is */
 .docs h1 { font-size: 2.15rem; letter-spacing: -0.025em; }
 .container.stack > h2, .prose h2 { margin-top: 2.25rem; }
 .prose { line-height: 1.75; }
@@ -228,7 +232,7 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.6); }
 }
 .field textarea { min-height: 8rem; font-family: var(--mono); font-size: 0.9rem; resize: vertical; }
 /* Digits are tabular everywhere; number fields and live readouts are also monospace. */
-input[type='number'], .demo-stats > span, .field:has(input[type='range']) > span { font-family: var(--mono); }
+input[type='number'] { font-family: var(--mono); }
 .field input[type='checkbox'], .field input[type='radio'], .field input[type='range'], .field input[type='color'] { width: auto; }
 .field .error-text { display: block; margin-top: 0.25rem; font-size: 0.85rem; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 1rem; }
@@ -268,7 +272,6 @@ kbd.pressed { background: var(--accent); color: var(--accent-ink); border-color:
 /* ---------- demos and tools ---------- */
 .demo { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin: 1.5rem 0; }
 .demo canvas { display: block; width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; touch-action: none; }
-.demo-stats { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 0.8rem; }
 
 /* ---------- directory rows ---------- */
 .rows { border-top: 1px solid var(--border); }
@@ -351,11 +354,12 @@ dialog.palette::backdrop { background: rgba(0, 0, 0, 0.6); }
   border: 2px solid var(--bg); background: var(--accent); cursor: pointer;
 }
 .map-marker.from { background: var(--warn); border-radius: 4px; }
-.map-marker.selected { outline: 3px solid var(--heading); }
+.map-marker.selected { box-shadow: 0 0 0 3px var(--heading); }
+.map-marker.selected:not(:focus-visible) { outline: 3px solid transparent; } /* still shows in forced-colours mode */
 .map-callout {
   position: absolute; transform: translate(-50%, -50%);
   padding: 0 0.35rem; font-size: 0.75rem; border-radius: 4px;
-  background: rgba(10, 10, 11, 0.8); color: var(--heading); border: 1px solid var(--border);
+  background: rgba(10, 10, 11, 0.8); color: var(--heading); border: 1px solid var(--border); white-space: nowrap;
 }
 .map-stage.editing { cursor: crosshair; }
 
@@ -409,16 +413,16 @@ html { scroll-behavior: auto; scroll-padding-top: calc(var(--header-h) + 16px); 
 /* ---------- demos ---------- */
 /* A demo's heading starts its box, like a card's. */
 .demo > h2 { margin-top: 0; }
-/* A labelled select beside a button: the button lines up with the select, not with the label above it. */
-.demo-controls { align-items: flex-end; }
-.demo-controls > .field { margin-bottom: 0; min-width: 0; }
 
 /* aim trainer */
-.aim-canvas { cursor: crosshair; }
+.aim-canvas { cursor: crosshair; touch-action: none; }
+/* In a lesson the sandbox has its own frame, so the demo box around it steps aside. */
+.demo:has(> .sandbox) { padding: 0; border: 0; background: none; }
 
 /* counter-strafe */
 /* Clicking into the box shows no :focus-visible ring, but the player has to see that the box has the keyboard. */
 .strafe-area:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sandbox .strafe-area:focus-within { outline-offset: -2px; } /* inside the frame */
 /* The strafe buttons are held like keys: a finger that moves a little must not scroll the page or select the label. */
 .strafe-area .btn { touch-action: none; -webkit-user-select: none; user-select: none; }
 
@@ -444,12 +448,151 @@ html { scroll-behavior: auto; scroll-padding-top: calc(var(--header-h) + 16px); 
 .speed-fill { width: 0; background: var(--ok); }
 .speed-fill.too-fast { background: var(--danger); }
 /* lineup map: the 2D map and the 3D view side by side, stacked on a phone */
-.lineup-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; align-items: start; }
+.lineup-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 1rem; align-items: start; }
+
+/* ---------- tool sandboxes ---------- */
+.sandbox { container-type: inline-size; margin: 1.5rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.sandbox p { margin: 0; }
+.sandbox-bar, .sandbox-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); }
+.sandbox-bar > .badge { margin-right: auto; color: var(--heading); }
+.sandbox-toolbar { justify-content: space-between; padding: 0.75rem 1rem; }
+.sandbox-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.sandbox-split > * + * { border-left: 1px solid var(--border); }
+.sandbox-section { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; padding: 1rem; }
+.sandbox-section > .btn { align-self: flex-start; }
+.sandbox-output { border-top: 1px solid var(--border); }
+.sandbox label.row { align-items: center; gap: 0.4rem; }
+.sandbox pre {
+  margin: 0; padding: 0.9rem 1rem; overflow-x: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--heading); font-family: var(--mono); font-size: 0.85rem;
+}
+.sandbox pre code { font-family: inherit; }
+@container (max-width: 640px) {
+  .sandbox-split { grid-template-columns: minmax(0, 1fr); }
+  .sandbox-split > * + * { border-left: 0; border-top: 1px solid var(--border); }
+}
+
+.control { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+.control-label { margin: 0; color: var(--muted); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* choices with a sliding marker */
+.tabs { display: flex; flex-wrap: wrap; align-self: flex-start; gap: 2px; max-width: 100%; padding: 3px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
+.tab { padding: 0.2rem 0.65rem; border-radius: 6px; color: var(--muted); font-size: 0.85rem; cursor: pointer; user-select: none; text-decoration: none; }
+.tab input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+  .tab:hover { color: var(--heading); }
+}
+.tab.active { color: var(--heading); }
+.tab:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.tab:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tabs .nav-indicator { background: rgba(255, 70, 85, 0.18); }
+/* on the narrowest phones the toolbar and the presets still fit on one line */
+@container (max-width: 340px) {
+  .sandbox-bar { gap: 0.35rem; padding-inline: 0.5rem; }
+  .tab { padding-inline: 0.45rem; }
+  .sandbox-section { padding-inline: 0.65rem; }
+}
+
+/* sliders: the track fills to --fill, which Slider.jsx sets */
+.slider-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2rem; color: var(--muted); font-size: 0.9rem; }
+.slider-head output { min-width: 6ch; color: var(--heading); font-family: var(--mono); text-align: right; }
+.slider-head input {
+  width: 7rem; padding: 0.2rem 0.5rem; text-align: right; background: var(--bg); color: var(--heading);
+  border: 1px solid var(--border); border-radius: 6px; font: inherit; font-family: var(--mono);
+}
+@media (hover: hover) and (pointer: fine) {
+  .slider-head input:hover { border-color: var(--border-strong); }
+}
+.sandbox input[type='range'] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; }
+.sandbox input[type='range']::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 999px; background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--border-strong) var(--fill, 0%));
+}
+.sandbox input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border: 3px solid var(--accent); border-radius: 50%;
+  background: var(--heading); transition: transform var(--dur-hover) var(--ease-out);
+}
+.sandbox input[type='range']:active::-webkit-slider-thumb { transform: scale(var(--thumb-scale)); }
+.sandbox input[type='range']::-moz-range-track { height: 4px; border-radius: 999px; background: var(--border-strong); }
+.sandbox input[type='range']::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--accent); }
+.sandbox input[type='range']::-moz-range-thumb {
+  width: 10px; height: 10px; border: 3px solid var(--accent); border-radius: 50%; background: var(--heading);
+  transition: transform var(--dur-hover) var(--ease-out);
+}
+.sandbox input[type='range']:active::-moz-range-thumb { transform: scale(var(--thumb-scale)); }
+.sandbox input[type='range']:focus-visible { outline: none; }
+.sandbox input[type='range']:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sandbox input[type='range']:focus-visible::-moz-range-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatch { width: 2.5rem; height: 2rem; padding: 0.15rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+
+/* Copy config: the two icons sit on top of each other and crossfade */
+.icon-swap { position: relative; width: 14px; height: 14px; }
+.icon-swap svg {
+  position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6;
+  transition: opacity var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out);
+}
+.icon-swap svg:last-child, [data-copied] .icon-swap svg:first-child { opacity: 0; transform: scale(var(--swap-scale)); }
+[data-copied] .icon-swap svg:last-child { opacity: 1; transform: none; stroke: var(--ok); }
+.copy-config:focus-visible .icon-swap svg { transition: none; } /* pressed from the keyboard: no animation */
+
+/* live numbers: fixed cells and monospace digits, so nothing shifts while a slider moves */
+.readout-main { color: var(--accent); font-family: var(--mono); font-size: 2.4rem; line-height: 1.2; }
+.readouts {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0; overflow: hidden;
+  background: var(--border); border: 1px solid var(--border); border-radius: 6px;
+}
+.readouts > div { padding: 0.55rem 0.75rem; background: var(--bg); }
+.readouts dt { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.readouts dd { margin: 0; color: var(--heading); font-family: var(--mono); font-size: 1.2rem; white-space: nowrap; }
+.readouts-row { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
+[role='status'] > strong + .readouts { margin-top: 0.5rem; }
+@container (max-width: 520px) {
+  .readouts-row { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .readouts-row > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* the crosshair morphs from one shape to the next */
+.crosshair-preview { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }
+.crosshair-preview g rect {
+  transition: x var(--dur-enter) var(--ease-out), y var(--dur-enter) var(--ease-out), width var(--dur-enter) var(--ease-out),
+    height var(--dur-enter) var(--ease-out), fill var(--dur-enter) var(--ease-out), opacity var(--dur-enter) var(--ease-out);
+}
+
+/* one narrow column: the lineup list beside the map, the routine's settings beside its plan */
+.sandbox-split-map { grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem); }
+.sandbox-split-aside { grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr); }
+@container (max-width: 760px) {
+  .sandbox-split-map, .sandbox-split-aside { grid-template-columns: minmax(0, 1fr); }
+  .sandbox-split-map > * + *, .sandbox-split-aside > * + * { border-left: 0; border-top: 1px solid var(--border); }
+}
+
+/* lineup list: the marker slides to the picked one */
+.picklist { display: flex; flex-direction: column; gap: 2px; }
+.pick {
+  padding: 0.35rem 0.6rem; text-align: left; font: inherit; font-size: 0.9rem; color: var(--text);
+  background: transparent; border: 0; border-radius: 6px; cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pick:hover { color: var(--heading); }
+}
+.pick.active { color: var(--heading); }
+.picklist .nav-indicator { background: rgba(255, 70, 85, 0.18); }
+.lineup-title { margin: 0 0 0.35rem; font-size: 1.05rem; }
+.sandbox .prose p { margin-top: 0.6rem; }
+
+/* routine plan: on a phone each block stacks, so the focus text gets the whole width */
+.plan td:first-child { color: var(--heading); font-family: var(--mono); }
+.plan td:nth-child(2) { white-space: nowrap; }
+@container (max-width: 420px) {
+  .plan thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .plan tr { display: flex; flex-wrap: wrap; column-gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+  .plan th, .plan td { padding: 0; border: 0; }
+  .plan td:last-child { flex-basis: 100%; }
+}
 
 /* ---------- motion ---------- */
 /* Every transition names its properties (never `all`). The focus outline is not one of them: it appears at once. */
 .btn, .map-marker, .top-nav a, .site-nav a, .sidebar a, .sidebar summary, .toc a, .doc-row, .doc-row-arrow, .palette li a,
-.input, .field input, .field select, .field textarea {
+.tab, .pick, .slider-head input, .input, .field input, .field select, .field textarea {
   transition: color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out),
     border-color var(--dur-hover) var(--ease-out), opacity var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out);
 }
@@ -460,6 +603,8 @@ html { scroll-behavior: auto; scroll-padding-top: calc(var(--header-h) + 16px); 
 /* press feedback */
 .btn:active:not(:disabled):not([aria-disabled='true']) { transform: scale(var(--press-scale)); }
 button.map-marker:active { transform: translate(-50%, -50%) scale(var(--press-scale)); }
+.pick:active { transform: scale(var(--press-scale)); }
+.map-marker { transition: box-shadow var(--dur-enter) var(--ease-out), opacity var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out); }
 
 /* The fill behind a nav's active link: ActiveIndicator clips it to the link, and the clip slides with a spring. */
 .has-indicator { position: relative; isolation: isolate; }
@@ -484,8 +629,32 @@ dialog.palette[open], dialog.palette[open]::backdrop, dialog.drawer[open], dialo
 }
 dialog[data-instant], dialog[data-instant]::backdrop { transition: none; }
 
+/* A switch of drill or game fades the new content in. */
+.mode-content { transition: opacity var(--dur-enter) var(--ease-out); }
+@starting-style {
+  .mode-content { opacity: 0; }
+}
+/* Another lineup's flight line and stand marker, and callouts switched back on, fade in. */
+.map-lines line, .map-marker.from, .map-callout { transition: opacity var(--dur-enter) var(--ease-out); }
+@starting-style {
+  .map-lines line, .map-marker.from, .map-callout { opacity: 0; }
+}
+/* A short dip when the 3D view jumps to another lineup or camera. */
+.scene-dip {
+  position: absolute; inset: 0; border-radius: 6px; background: var(--bg); opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-enter) var(--ease-out);
+}
+@starting-style {
+  .scene-dip { opacity: 0.65; }
+}
+/* Driven from the keyboard, a change in a sandbox is simply there. */
+.sandbox:has(:focus-visible) :is(.mode-content, .crosshair-preview g rect, .map-marker, .map-marker.from, .map-callout, .map-lines line, .scene-dip) {
+  transition: none;
+}
+
 /* Reduced motion: colours and fades stay, nothing moves. */
 @media (prefers-reduced-motion: reduce) {
-  :root { --press-scale: 1; --enter-scale: 1; --dur-spring: 0s; --rise-shift: 0px; --drawer-shift: 0px; --arrow-shift: 0px; }
+  :root { --press-scale: 1; --enter-scale: 1; --dur-spring: 0s; --rise-shift: 0px; --drawer-shift: 0px; --arrow-shift: 0px; --swap-scale: 1; --thumb-scale: 1; }
   .telemetry-aim { transition: none; }
+  .crosshair-preview g rect { transition-property: fill, opacity; }
 }

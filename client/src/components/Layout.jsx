@@ -14,6 +14,8 @@ export default function Layout() {
   const mainRef = useRef(null);
   // Track, lesson and tool pages get three columns: the tree, the page and "On this page".
   const docs = /^\/(games|tools)(\/|$)/.test(pathname);
+  // Of the tool pages only the lineup index has sections (one per game), so the others give that column to the page.
+  const wide = /^\/tools(?!\/lineups\/?$)/.test(pathname);
 
   // A page opened from a link starts at the top ('instant' so it never animates, whatever scroll-behavior is set).
   // On Back and Forward the browser restores the earlier position after this runs.
@@ -77,7 +79,7 @@ export default function Layout() {
         <SearchPalette />
         <div className="header-account wide-only">{account}</div>
       </header>
-      <div className={docs ? 'docs' : undefined}>
+      <div className={docs ? (wide ? 'docs docs-wide' : 'docs') : undefined}>
         {docs && (
           <div className="docs-side">
             <Sidebar />
@@ -86,7 +88,7 @@ export default function Layout() {
         <main ref={mainRef}>
           <Outlet />
         </main>
-        {docs && <Toc root={mainRef} />}
+        {docs && !wide && <Toc root={mainRef} />}
       </div>
       <footer className="site-footer">
         Game Sense is a Web Technologies course project. It is not affiliated with any game publisher.
