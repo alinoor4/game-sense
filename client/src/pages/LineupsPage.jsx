@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import { usePageTitle } from '../hooks/usePageTitle.js';
+import DocRow from '../components/DocRow.jsx';
 
 export default function LineupsPage() {
   usePageTitle('Lineup Maps');
@@ -33,11 +34,9 @@ export default function LineupsPage() {
       {groups.map(({ game, maps }) => (
         <Fragment key={game.id}>
           <h2>{game.name}</h2>
-          <div className="grid">
+          <div className="rows">
             {maps.map((map) => (
-              <Link key={map.id} className="card" to={`/tools/lineups/${map.slug}`}>
-                <h3>{map.name}</h3>
-              </Link>
+              <DocRow key={map.id} to={`/tools/lineups/${map.slug}`} title={map.name} />
             ))}
           </div>
         </Fragment>

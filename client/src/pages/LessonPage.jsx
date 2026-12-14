@@ -9,7 +9,6 @@ import { downloadText } from '../lib/browser.js';
 import { gameBySlug, neighbours } from '../lib/catalog.js';
 import { SKILL_LABELS } from '../lib/constants.js';
 import Markdown from '../components/Markdown.jsx';
-import Sidebar from '../components/Sidebar.jsx';
 import LessonDemo from '../demos/LessonDemo.jsx';
 import NotFoundPage from './NotFoundPage.jsx';
 
@@ -123,7 +122,7 @@ export default function LessonPage() {
   // NotFoundPage sets this title too, but a parent's effect runs after its child's and would overwrite it.
   usePageTitle(notFound ? 'Page not found' : data?.lesson.title);
 
-  // Between lessons the previous one stays up until the next arrives, so the sidebar keeps its scroll position.
+  // Between lessons the previous one stays up until the next arrives, so the page does not flash.
   if (catalogLoading || (loading && !data)) return <p className="container muted">Loading…</p>;
   if (catalogError) {
     return (
@@ -150,44 +149,41 @@ export default function LessonPage() {
   const { prev, next } = neighbours(catalog, game, lesson.id);
 
   return (
-    <div className="layout">
-      <Sidebar game={game} />
-      <article className="content stack">
-        <p className="muted">
-          <Link to={`/games/${game.slug}`}>{game.name}</Link> › {sectionTitle}
-        </p>
-        <h1>{lesson.title}</h1>
-        <p className="row">
-          <span className="badge">{lesson.difficulty}</span>
-          {lesson.skill && <span className="badge">{SKILL_LABELS[lesson.skill]}</span>}
-          {!lesson.published && <span className="badge badge-warn">Draft</span>}
-        </p>
-        <p className="muted">{lesson.summary}</p>
-        {lesson.clipUrl && (
-          <video src={lesson.clipUrl} autoPlay loop muted playsInline controls aria-label={`Clip: ${lesson.title}`} />
+    <article className="container content stack">
+      <p className="muted">
+        <Link to={`/games/${game.slug}`}>{game.name}</Link> › {sectionTitle}
+      </p>
+      <h1>{lesson.title}</h1>
+      <p className="row">
+        <span className="badge">{lesson.difficulty}</span>
+        {lesson.skill && <span className="badge">{SKILL_LABELS[lesson.skill]}</span>}
+        {!lesson.published && <span className="badge badge-warn">Draft</span>}
+      </p>
+      <p className="muted">{lesson.summary}</p>
+      {lesson.clipUrl && (
+        <video src={lesson.clipUrl} autoPlay loop muted playsInline controls aria-label={`Clip: ${lesson.title}`} />
+      )}
+      <Markdown>{lesson.body}</Markdown>
+      <LessonDemo key={lesson.id} name={lesson.demo} />
+      <DrillList lesson={lesson} />
+      {/* Keyed so its state resets per lesson; sibling keys must differ from LessonDemo's. */}
+      <CompleteButton key={`complete-${lesson.id}`} lesson={lesson} />
+      <nav className="row row-between" aria-label="Lesson navigation">
+        {prev ? (
+          <Link className="btn" to={`/games/${game.slug}/${prev.slug}`}>
+            ← {prev.title}
+          </Link>
+        ) : (
+          <span />
         )}
-        <Markdown>{lesson.body}</Markdown>
-        <LessonDemo key={lesson.id} name={lesson.demo} />
-        <DrillList lesson={lesson} />
-        {/* Keyed so its state resets per lesson; sibling keys must differ from LessonDemo's. */}
-        <CompleteButton key={`complete-${lesson.id}`} lesson={lesson} />
-        <nav className="row row-between" aria-label="Lesson navigation">
-          {prev ? (
-            <Link className="btn" to={`/games/${game.slug}/${prev.slug}`}>
-              ← {prev.title}
-            </Link>
-          ) : (
-            <span />
-          )}
-          {next ? (
-            <Link className="btn" to={`/games/${game.slug}/${next.slug}`}>
-              {next.title} →
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      </article>
-    </div>
+        {next ? (
+          <Link className="btn" to={`/games/${game.slug}/${next.slug}`}>
+            {next.title} →
+          </Link>
+        ) : (
+          <span />
+        )}
+      </nav>
+    </article>
   );
 }

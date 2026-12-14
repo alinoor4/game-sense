@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import { searchLessons } from '../lib/catalog.js';
+import { setMotion } from '../lib/motion.js';
+
+const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
 
 // The header's Search button plus the palette it opens. Ctrl+K (or Cmd+K) opens it from anywhere.
 // Uses the native <dialog>, which traps focus and closes on Escape by itself.
@@ -15,23 +18,25 @@ export default function SearchPalette() {
   const results = useMemo(() => (catalog ? searchLessons(catalog, query) : []), [catalog, query]);
   const pathOf = ({ lesson, game }) => `/games/${game.slug}/${lesson.slug}`;
 
-  function open() {
+  function open(event) {
     const dialog = dialogRef.current;
     if (!dialog || dialog.open) return;
     setQuery('');
     setActive(0);
+    setMotion(dialog, event);
     dialog.showModal();
   }
 
-  function close() {
-    dialogRef.current?.close();
+  function close(event) {
+    setMotion(dialogRef.current, event);
+    dialogRef.current.close();
   }
 
   useEffect(() => {
     function onKeyDown(event) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        open();
+        open(event);
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -47,18 +52,29 @@ export default function SearchPalette() {
       setActive((i) => Math.max(i - 1, 0));
     } else if (event.key === 'Enter' && results[active]) {
       event.preventDefault();
-      close();
+      close(event);
       navigate(pathOf(results[active]));
     }
   }
 
   return (
     <>
-      <button type="button" className="btn btn-small" onClick={open}>
-        Search <kbd>Ctrl</kbd> <kbd>K</kbd>
+      <button type="button" className="btn search-pill" aria-label="Search lessons" aria-keyshortcuts="Control+K Meta+K" onClick={open}>
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.5" />
+          <path d="m10.5 10.5 3 3" />
+        </svg>
+        <span className="search-text">Search lessons…</span>
+        <kbd>{SHORTCUT}</kbd>
       </button>
       {/* a click on the backdrop lands on the dialog element itself */}
-      <dialog ref={dialogRef} className="palette" aria-label="Search lessons" onClick={(e) => e.target === dialogRef.current && close()}>
+      <dialog
+        ref={dialogRef}
+        className="palette"
+        aria-label="Search lessons"
+        onClick={(e) => e.target === dialogRef.current && close(e)}
+        onCancel={() => dialogRef.current.setAttribute('data-instant', '')} // Escape
+      >
         <label className="sr-only" htmlFor="palette-input">
           Search lessons
         </label>

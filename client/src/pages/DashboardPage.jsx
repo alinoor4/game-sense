@@ -5,6 +5,7 @@ import { usePageTitle } from '../hooks/usePageTitle.js';
 import { gameById, progressOfGame, recommendLessons } from '../lib/catalog.js';
 import { SKILL_LABELS } from '../lib/constants.js';
 import { generateRoutine } from '../lib/routine.js';
+import DocRow from '../components/DocRow.jsx';
 
 export default function DashboardPage() {
   usePageTitle('Dashboard');
@@ -57,16 +58,21 @@ export default function DashboardPage() {
           {recommended.length === 0 ? (
             <p className="muted">You have finished everything we recommend. Pick any track from the home page.</p>
           ) : (
-            <div className="grid">
+            <div className="rows">
               {recommended.map(({ lesson, game }) => (
-                <Link key={lesson.id} className="card" to={`/games/${game.slug}/${lesson.slug}`}>
-                  <h3>{lesson.title}</h3>
-                  <p className="row">
-                    <span className="badge">{game.name}</span>
-                    <span className="badge">{lesson.difficulty}</span>
-                  </p>
-                  <p className="muted">{lesson.summary}</p>
-                </Link>
+                <DocRow
+                  key={lesson.id}
+                  to={`/games/${game.slug}/${lesson.slug}`}
+                  title={lesson.title}
+                  tags={
+                    <>
+                      <span className="badge">{game.name}</span>
+                      <span className="badge">{lesson.difficulty}</span>
+                    </>
+                  }
+                >
+                  {lesson.summary}
+                </DocRow>
               ))}
             </div>
           )}
@@ -85,19 +91,15 @@ export default function DashboardPage() {
 
       <h2>Your progress</h2>
       {catalog.games.length === 0 && <p className="muted">No tracks yet.</p>}
-      <div className="grid">
+      <div className="rows">
         {catalog.games.map((game) => {
           const { done, total, percent } = progressOfGame(catalog, game, user.completedLessons);
           return (
-            <Link key={game.id} className="card" to={`/games/${game.slug}`}>
-              <h3>{game.name}</h3>
+            <DocRow key={game.id} to={`/games/${game.slug}`} title={game.name} meta={`${done} of ${total}`}>
               <div className="progress">
                 <div style={{ width: `${percent}%` }} />
               </div>
-              <p className="muted">
-                {done} of {total}
-              </p>
-            </Link>
+            </DocRow>
           );
         })}
       </div>

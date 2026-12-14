@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom';
 import { usePageTitle } from '../hooks/usePageTitle.js';
 import { TOOLS } from '../lib/tools.js';
+import DocRow from '../components/DocRow.jsx';
 
 export default function ToolsPage() {
   usePageTitle('Tools');
@@ -8,12 +8,11 @@ export default function ToolsPage() {
     <div className="container stack">
       <h1>Tools</h1>
       <p className="muted">Try the idea right away. Everything runs in your browser.</p>
-      <div className="grid">
+      <div className="rows">
         {TOOLS.map((tool) => (
-          <Link key={tool.path} className="card" to={tool.path}>
-            <h3>{tool.title}</h3>
-            <p className="muted">{tool.description}</p>
-          </Link>
+          <DocRow key={tool.path} to={tool.path} title={tool.title}>
+            {tool.description}
+          </DocRow>
         ))}
       </div>
     </div>

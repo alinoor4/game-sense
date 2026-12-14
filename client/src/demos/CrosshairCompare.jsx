@@ -25,10 +25,10 @@ export default function CrosshairCompare() {
     const ctx = setupCanvas(canvasRef.current, W, H);
     const bg = cssVar('--bg');
     const surface2 = cssVar('--surface-2');
-    const border = cssVar('--border');
-    const text = cssVar('--text');
+    const border = cssVar('--line');
+    const heading = cssVar('--heading');
     const muted = cssVar('--muted');
-    const accent = cssVar('--accent');
+    const ok = cssVar('--ok'); // the crosshair: the accent would vanish on the red enemy head
     const danger = cssVar('--danger');
     ctx.font = '16px sans-serif';
 
@@ -56,7 +56,7 @@ export default function CrosshairCompare() {
           ctx.arc(ox + TARGET.x, TARGET.y, 10, 0, 2 * Math.PI);
           ctx.fill();
         }
-        ctx.fillStyle = text;
+        ctx.fillStyle = heading;
         ctx.fillText(title, ox + 12, 28);
 
         // The trail: the 40 positions before this one (one per frame at 60 fps), oldest faintest.
@@ -72,7 +72,7 @@ export default function CrosshairCompare() {
         ctx.globalAlpha = 1;
 
         const at = path(t);
-        ctx.strokeStyle = accent;
+        ctx.strokeStyle = ok;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(ox + at.x - 7, at.y);
