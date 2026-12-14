@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useApi } from '../hooks/useApi.js';
 import { usePageTitle } from '../hooks/usePageTitle.js';
@@ -7,6 +7,8 @@ import Field from '../components/Field.jsx';
 import MapStage from '../components/MapStage.jsx';
 import Markdown from '../components/Markdown.jsx';
 import NotFoundPage from './NotFoundPage.jsx';
+
+const MapScene = lazy(() => import('../components/MapScene.jsx'));
 
 const capitalise = (text) => text[0].toUpperCase() + text.slice(1);
 
@@ -64,8 +66,16 @@ export default function LineupMapPage() {
           </select>
         </Field>
       </div>
-      <MapStage map={map} selectedId={selectedId} onSelect={setSelectedId} showCallouts={showCallouts} kind={kind} />
-      <p className="muted">Round marker: where it lands. Square marker: where you stand.</p>
+      <div className="lineup-views">
+        <MapStage map={map} selectedId={selectedId} onSelect={setSelectedId} showCallouts={showCallouts} kind={kind} />
+        <Suspense fallback={<p className="muted">Loading the 3D view…</p>}>
+          <MapScene map={map} selectedId={selectedId} kind={kind} showCallouts={showCallouts} />
+        </Suspense>
+      </div>
+      <p className="muted">
+        Round marker: where it lands. Square marker: where you stand. In the 3D view, drag to turn, scroll or pinch to zoom, and right-drag to move
+        sideways.
+      </p>
       <div className="card" role="status">
         {selected ? (
           <>

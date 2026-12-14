@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { canvasPoint, cssVar, setupCanvas } from '../lib/browser.js';
+import { canvasPoint } from '../lib/browser.js';
 import { ROUND_SECONDS, FLICK_RADIUS, TRACK_RADIUS, spawnTarget, trackingTarget, isInside, accuracy, averageHitMs, onTargetPercent } from '../lib/aim.js';
+import { aimScene } from '../lib/3d/scenes.js';
+import { createStage, themeColors, webglAvailable } from '../lib/3d/stage.js';
 import Field from '../components/Field.jsx';
 
 const W = 640;
@@ -17,34 +19,32 @@ export default function AimTrainer() {
   const [finished, setFinished] = useState(false);
   // Only what the results line shows; the round itself changes every frame and lives in `round`.
   const [score, setScore] = useState(NO_SCORE);
+  const [secondsLeft, setSecondsLeft] = useState(ROUND_SECONDS);
   const canvasRef = useRef(null);
+  const stageRef = useRef(null); // { view, stage } while the component is on the page
   const round = useRef(null);
 
   useEffect(() => {
-    const ctx = setupCanvas(canvasRef.current, W, H);
-    const bg = cssVar('--bg');
-    const accent = cssVar('--accent');
-    const warn = cssVar('--warn');
-    const muted = cssVar('--muted');
-    ctx.font = '16px sans-serif';
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
+    const view = aimScene(themeColors());
+    const stage = createStage(canvasRef.current, view);
+    stageRef.current = { view, stage };
+    return () => stage.dispose();
+  }, []);
+
+  useEffect(() => {
+    const { view, stage } = stageRef.current;
+    const radius = mode === 'flick' ? FLICK_RADIUS : TRACK_RADIUS;
     if (!running) {
-      if (!finished) {
-        ctx.fillStyle = muted;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('Press Start', W / 2, H / 2);
-      }
+      view.update({ target: null, radius, hot: true });
+      stage.render();
       return undefined;
     }
 
     const r = round.current;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
     let frame;
     let last = null;
     let shownOnTarget = 0;
+    let shownSeconds = ROUND_SECONDS;
     const tick = (now) => {
       const gap = last === null ? 0 : now - last;
       last = now;
@@ -67,23 +67,23 @@ export default function AimTrainer() {
         setFinished(true);
         return;
       }
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = mode === 'flick' || r.inside ? accent : warn;
-      ctx.beginPath();
-      ctx.arc(r.target.x, r.target.y, mode === 'flick' ? FLICK_RADIUS : TRACK_RADIUS, 0, 2 * Math.PI);
-      ctx.fill();
-      ctx.fillStyle = muted;
-      ctx.fillText(String(Math.ceil(ROUND_SECONDS - r.elapsed)), 12, 12);
+      const seconds = Math.ceil(ROUND_SECONDS - r.elapsed);
+      if (seconds !== shownSeconds) {
+        shownSeconds = seconds;
+        setSecondsLeft(seconds);
+      }
+      view.update({ target: r.target, radius, hot: mode === 'flick' || r.inside });
+      stage.render();
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [running, finished, mode]);
+  }, [running, mode]);
 
   function start() {
     round.current = { elapsed: 0, target: spawnTarget(), spawnedAt: performance.now(), pointer: null, inside: false, onTarget: 0, hits: 0, misses: 0, totalHitMs: 0 };
     setScore(NO_SCORE);
+    setSecondsLeft(ROUND_SECONDS);
     setFinished(false);
     setRunning(true);
   }
@@ -144,7 +144,16 @@ export default function AimTrainer() {
         </button>
       </div>
       <p>{INSTRUCTIONS[mode]}</p>
-      <canvas ref={canvasRef} className="aim-canvas" width={W} height={H} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerLeave={pointerLeave} />
+      {!webglAvailable() && <p className="alert">This browser has 3D graphics (WebGL) switched off, so the targets cannot be shown.</p>}
+      <div className="scene-wrap">
+        <canvas ref={canvasRef} className="scene aim-canvas" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerLeave={pointerLeave} />
+        {running && (
+          <span className="scene-hud" aria-hidden="true">
+            {secondsLeft}
+          </span>
+        )}
+        {!running && !finished && <span className="scene-message">Press Start</span>}
+      </div>
       <div className="demo-stats" role="status">
         {finished && <strong>Round finished.</strong>}
         {mode === 'flick' ? (

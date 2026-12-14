@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { cssVar, setupCanvas } from '../lib/browser.js';
 import { ACCURATE_SPEED, STANDING, strafeStep, judgeShot } from '../lib/strafe.js';
+import { strafeScene } from '../lib/3d/scenes.js';
+import { createStage, themeColors, webglAvailable } from '../lib/3d/stage.js';
 
-const W = 640;
-const H = 360;
 const SHOT_MS = 150;
 
 export default function CounterStrafe() {
@@ -12,25 +11,20 @@ export default function CounterStrafe() {
   const [message, setMessage] = useState('');
   const [streak, setStreak] = useState(0);
   const canvasRef = useRef(null);
+  const fillRef = useRef(null);
   // The animation loop reads these every frame; the two states above only light up the keycaps.
   const keys = useRef({ a: false, d: false });
   const player = useRef(STANDING);
   const shotAt = useRef(-Infinity);
 
   useEffect(() => {
-    const ctx = setupCanvas(canvasRef.current, W, H);
-    const bg = cssVar('--bg');
-    const border = cssVar('--border');
-    const text = cssVar('--text');
-    const muted = cssVar('--muted');
-    const accent = cssVar('--accent');
-    const warn = cssVar('--warn');
-    const danger = cssVar('--danger');
-    ctx.font = '14px sans-serif';
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
+    const view = strafeScene(themeColors());
+    const stage = createStage(canvasRef.current, view);
+    // Read once: on unmount React empties refs before this effect's cleanup stops the loop, so a last frame can still run.
+    const fill = fillRef.current;
     let frame;
     let last = null;
+    let drawn = '';
     const tick = (now) => {
       const dt = last === null ? 0 : Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -38,45 +32,23 @@ export default function CounterStrafe() {
       const { x, v } = player.current;
       const speed = Math.abs(v);
       const accurate = speed <= ACCURATE_SPEED;
-
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = border;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, 250);
-      ctx.lineTo(W, 250);
-      ctx.stroke();
-
-      ctx.fillStyle = accurate ? accent : warn;
-      ctx.beginPath();
-      ctx.arc(x, 232, 16, 0, 2 * Math.PI);
-      ctx.fill();
-
-      // speed bar: the green zone, the current speed over it, then the outline
-      ctx.globalAlpha = 0.25;
-      ctx.fillStyle = accent;
-      ctx.fillRect(120, 30, 400 * ACCURATE_SPEED, 20);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = accurate ? accent : danger;
-      ctx.fillRect(120, 30, 400 * speed, 20);
-      ctx.lineWidth = 1;
-      ctx.strokeRect(120, 30, 400, 20);
-      ctx.fillStyle = muted;
-      ctx.fillText('speed', 110, 40);
-
-      if (now - shotAt.current < SHOT_MS) {
-        ctx.strokeStyle = text;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(x, 208);
-        ctx.lineTo(x, 180);
-        ctx.stroke();
+      const shot = now - shotAt.current < SHOT_MS;
+      fill.style.width = `${speed * 100}%`;
+      fill.classList.toggle('too-fast', !accurate);
+      // Drawing 3D costs more than 2D: only when something on screen changed.
+      const state = `${x} ${accurate} ${shot}`;
+      if (state !== drawn) {
+        drawn = state;
+        view.update({ x, v, accurate, shot });
+        stage.render();
       }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      stage.dispose();
+    };
   }, []);
 
   function press(key, down) {
@@ -133,8 +105,16 @@ export default function CounterStrafe() {
   return (
     <div className="stack">
       <p>Click the box, then hold A or D to strafe. To stop fast, tap the opposite key, then press Space to shoot. Shoot inside the green zone.</p>
+      {!webglAvailable() && <p className="alert">This browser has 3D graphics (WebGL) switched off, so the player cannot be shown. The speed bar and results still work.</p>}
       <div className="strafe-area stack" tabIndex={0} role="group" aria-label="Counter-strafe practice area" onKeyDown={keyDown} onKeyUp={keyUp} onBlur={blur}>
-        <canvas ref={canvasRef} width={W} height={H} onPointerDown={(event) => event.button === 0 && shoot()} />
+        <canvas ref={canvasRef} className="scene" onPointerDown={(event) => event.button === 0 && shoot()} />
+        <div className="row" aria-hidden="true">
+          <span className="muted">speed</span>
+          <span className="speed-meter">
+            <span className="speed-zone" style={{ width: `${ACCURATE_SPEED * 100}%` }} />
+            <span className="speed-fill" ref={fillRef} />
+          </span>
+        </div>
         <div className="row">
           <kbd className={aDown ? 'pressed' : undefined} aria-hidden="true">
             A
