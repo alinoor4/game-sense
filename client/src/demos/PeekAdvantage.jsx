@@ -1,67 +1,39 @@
 import { useEffect, useRef, useState } from 'react';
-import { cssVar, setupCanvas } from '../lib/browser.js';
-import { PEEK_DEFAULTS, peekAdvantage, sightThresholds } from '../lib/peek.js';
+import { peekAdvantage } from '../lib/peek.js';
+import { PEEK_CAMERAS, peekScene } from '../lib/3d/scenes.js';
+import { peekSightWidths } from '../lib/3d/world.js';
+import { createStage, themeColors, webglAvailable } from '../lib/3d/stage.js';
 import Field from '../components/Field.jsx';
 
-const W = 640;
-const H = 360;
-const S = 11; // pixels per metre
-const CORNER = { x: 320, y: 180 };
+const SEEN_FROM = {
+  overview: 'seen from above the corner',
+  defender: "seen through the defender's eyes",
+  peeker: "seen through the peeker's eyes",
+};
 
 export default function PeekAdvantage() {
   const [p, setP] = useState(2);
   const [d, setD] = useState(8);
   const [latency, setLatency] = useState(40);
+  const [camera, setCamera] = useState('overview');
   const canvasRef = useRef(null);
+  const stageRef = useRef(null);
   const r = peekAdvantage({ peekerDist: p, defenderDist: d, latencyMs: latency });
   const winner = r.winner;
+  const seen = peekSightWidths({ peekerDist: p, defenderDist: d });
 
   useEffect(() => {
-    const ctx = setupCanvas(canvasRef.current, W, H);
-    const bg = cssVar('--bg');
-    const border = cssVar('--border');
-    const text = cssVar('--text');
-    const muted = cssVar('--muted');
-    const accent = cssVar('--accent');
-    const warn = cssVar('--warn');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = border;
-    ctx.fillRect(0, 174, 320, 12);
-    ctx.font = '14px sans-serif';
-    ctx.fillStyle = muted;
-    ctx.fillText('wall', 20, 168);
+    const view = peekScene(themeColors());
+    const stage = createStage(canvasRef.current, view);
+    stageRef.current = { view, stage };
+    return () => stage.dispose();
+  }, []);
 
-    const radius = Math.max(4, PEEK_DEFAULTS.shoulder * S);
-    const defender = { x: CORNER.x - 1 * S, y: CORNER.y - d * S };
-    const t = sightThresholds({ peekerDist: p, defenderDist: d, defenderOffset: 1 });
-    // the moment both can see each other
-    const px = Math.max(t.defenderSeesAt, t.peekerSeesAt);
-    const peeker = { x: CORNER.x + px * S, y: CORNER.y + p * S };
-
-    ctx.strokeStyle = muted;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(defender.x, defender.y);
-    ctx.lineTo(peeker.x, peeker.y);
-    ctx.stroke();
-
-    ctx.textBaseline = 'middle';
-    const players = [
-      { side: 'defender', at: defender, label: 'Defender' },
-      { side: 'peeker', at: peeker, label: 'Peeker' },
-    ];
-    for (const { side, at, label } of players) {
-      ctx.fillStyle = winner === 'even' ? muted : winner === side ? accent : warn;
-      ctx.beginPath();
-      ctx.arc(at.x, at.y, radius, 0, 2 * Math.PI);
-      ctx.fill();
-      ctx.fillStyle = text;
-      ctx.fillText(label, at.x + radius + 6, at.y);
-    }
-    ctx.fillStyle = muted;
-    ctx.fillText('strafes →', peeker.x + radius + 6 + ctx.measureText('Peeker').width + 8, peeker.y);
-  }, [p, d, winner]);
+  useEffect(() => {
+    const { view, stage } = stageRef.current;
+    view.update({ peekerDist: p, defenderDist: d, winner, camera });
+    stage.render();
+  }, [p, d, winner, camera]);
 
   const result = {
     defender: `The defender sees the peeker first, by about ${r.netMs} ms.`,
@@ -71,7 +43,7 @@ export default function PeekAdvantage() {
 
   return (
     <div className="stack">
-      <p>Move the sliders to change where each player stands and how much network delay there is.</p>
+      <p>Move the sliders to change where each player stands and how much network delay there is. Switch the view to see through each player's eyes.</p>
       <div>
         <Field label={`Peeker's distance from the corner: ${p} m`}>
           <input type="range" min="1" max="15" step="0.5" value={p} onChange={(e) => setP(Number(e.target.value))} />
@@ -82,14 +54,28 @@ export default function PeekAdvantage() {
         <Field label={`Network delay: ${latency} ms`}>
           <input type="range" min="0" max="150" step="5" value={latency} onChange={(e) => setLatency(Number(e.target.value))} />
         </Field>
+        <Field label="View">
+          <select value={camera} onChange={(e) => setCamera(e.target.value)}>
+            {Object.entries(PEEK_CAMERAS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Field>
       </div>
-      <canvas ref={canvasRef} width={W} height={H} role="img" aria-label="Top-down diagram of a peeker and a defender around a corner" />
+      {!webglAvailable() && <p className="alert">This browser has 3D graphics (WebGL) switched off, so the picture stays empty. The results below still work.</p>}
+      <canvas ref={canvasRef} className="scene" role="img" aria-label={`A peeker and a defender on either side of a wall corner, ${SEEN_FROM[camera]}`} />
       <div role="status">
         <p>{result}</p>
         <p className="muted">
           Geometry alone gives {Math.abs(r.geoMs)} ms to the {r.geoMs >= 0 ? 'defender' : 'peeker'}. Network delay gives {latency} ms to the peeker.
         </p>
-        <p className="muted">Simplified top-down model: both players are 0.8 m wide and the peeker strafes at 5 m/s.</p>
+        <p className="muted">
+          The picture shows the moment both can see each other: the defender sees {seen.byDefender.toFixed(2)} m of the peeker, the peeker sees {seen.byPeeker.toFixed(2)} m
+          of the defender.
+        </p>
+        <p className="muted">Simplified model: each player is a 0.8 m wide column (see-through in the picture) and the peeker strafes at 5 m/s.</p>
       </div>
     </div>
   );

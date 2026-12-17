@@ -11,8 +11,8 @@ Built on the MERN stack (MongoDB, Express, React, Node.js) for a university Web 
 - Four game tracks (FPS Fundamentals, Valorant, Counter-Strike 2, Fighting Game Fundamentals) with 33 lessons grouped into sections, a sidebar and previous/next links.
 - Lessons written in Markdown, with copy buttons on code blocks, keyboard-key rendering and optional drill lists you can download.
 - Search across all lessons with <kbd>Ctrl</kbd>+<kbd>K</kbd>.
-- Tools: sensitivity / eDPI / cm-per-360 converter, crosshair generator (CS2 console commands and Valorant settings), daily routine generator, aim trainer (flick and tracking), and lineup maps with callouts and grenade lineups.
-- Interactive demos inside lessons: peeker's advantage, counter-strafe timing and crosshair placement.
+- Tools: sensitivity / eDPI / cm-per-360 converter, crosshair generator (CS2 console commands and Valorant settings), daily routine generator, aim trainer (flick and tracking, in a 3D room), and lineup maps with callouts and grenade lineups, in 2D and 3D.
+- Interactive demos inside lessons: peeker's advantage in 3D (seen from above or through either player's eyes), counter-strafe timing in 3D, and crosshair placement.
 
 **Registered users**
 
@@ -32,6 +32,7 @@ Built on the MERN stack (MongoDB, Express, React, Node.js) for a university Web 
 | Language | JavaScript only, ES modules |
 | Server | Express 5, Mongoose 9, jsonwebtoken, bcryptjs, cookie-parser, helmet, express-rate-limit, mongodb-memory-server |
 | Client | React 19, react-router-dom 7, Vite 8, react-markdown, remark-gfm |
+| 3D | three.js (three), models built in code from simple shapes |
 | Styling | One hand-written stylesheet, [`client/src/styles.css`](client/src/styles.css) |
 | Tests | Node's built-in test runner (`node --test`) with `node:assert/strict` |
 | Lint | ESLint 9 |
@@ -101,7 +102,7 @@ Created by `npm run seed`:
 npm run check
 ```
 
-This runs ESLint, then the tests, then the production build. The server tests call the real API against an in-memory database and cover auth, content, profile, progress and admin. The client tests cover the maths behind every tool and demo (sensitivity conversion, crosshair codes, routine split, quiz scoring, peek advantage, aim trainer, counter-strafe).
+This runs ESLint, then the tests, then the production build. The server tests call the real API against an in-memory database and cover auth, content, profile, progress and admin. The client tests cover the maths behind every tool and demo (sensitivity conversion, crosshair codes, routine split, quiz scoring, peek advantage, aim trainer, counter-strafe and the layout of the 3D scenes).
 
 | Command | What it does |
 |---------|--------------|
@@ -169,7 +170,9 @@ The full contract, with every status code, is in [plan/01-spec.md](plan/01-spec.
 - No file or image uploads (admins paste a URL, or put a file in `client/public/maps/`).
 - No email (verification, password reset), social login, payments, comments, ratings, leaderboards or saved drill scores.
 - No real game footage, real game maps, real spray patterns or real playlist share codes. The data model has fields (`clipUrl`, `playlistCode`, map `imageUrl`) where an admin can add their own.
-- No server-side search, pagination, translations, recoil trainer, 3D or WebGL.
+- No server-side search, pagination, translations or recoil trainer.
+- The 3D models are simple shapes built in code (no model files); the 3D views need WebGL, and without it they show a notice while the text results keep working.
+- The 3D Training Yard is a block-out of the fictional 2D map; maps added by an admin show their image on the ground without buildings.
 - Not deployed to a host.
 - Lesson facts are general guidance and may not match the current patch of a game.
 - The Training Yard map is fictional.

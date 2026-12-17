@@ -1,6 +1,8 @@
+import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { usePageTitle } from '../hooks/usePageTitle.js';
-import AimTrainer from '../demos/AimTrainer.jsx';
+
+const AimTrainer = lazy(() => import('../demos/AimTrainer.jsx'));
 
 export default function AimTrainerPage() {
   usePageTitle('Aim Trainer');
@@ -12,7 +14,9 @@ export default function AimTrainerPage() {
       <h1>Aim Trainer</h1>
       <p className="muted">A warm-up, not a replacement for a full aim trainer. Use it before your first match.</p>
       <section className="demo">
-        <AimTrainer />
+        <Suspense fallback={<p className="muted">Loading…</p>}>
+          <AimTrainer />
+        </Suspense>
       </section>
     </div>
   );

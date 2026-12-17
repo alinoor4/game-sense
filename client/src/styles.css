@@ -259,3 +259,21 @@ html { scroll-behavior: auto; }
 .admin-split { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 /* A text input in a row of buttons takes the free space instead of a full line of its own. */
 .admin-row-input { flex: 1; width: auto; min-width: 10rem; }
+
+/* ---------- 3D views (phase 10) ---------- */
+/* The stage sizes the drawing to the canvas's CSS box, so the box needs a fixed shape. */
+.scene { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; }
+.scene-square { aspect-ratio: 1 / 1; }
+/* Text over a 3D canvas: the round timer, "Press Start", the map's callout names. */
+.scene-wrap { position: relative; }
+.scene-hud { position: absolute; top: 0.6rem; left: 0.8rem; color: var(--muted); font-family: var(--mono); pointer-events: none; }
+.scene-message { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; }
+.scene-labels { position: absolute; top: 0; left: 0; pointer-events: none; }
+/* counter-strafe: the speed bar under the 3D view */
+.speed-meter { position: relative; flex: 1; max-width: 400px; height: 20px; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.speed-zone, .speed-fill { position: absolute; top: 0; bottom: 0; left: 0; }
+.speed-zone { background: var(--accent); opacity: 0.25; }
+.speed-fill { width: 0; background: var(--accent); }
+.speed-fill.too-fast { background: var(--danger); }
+/* lineup map: the 2D map and the 3D view side by side, stacked on a phone */
+.lineup-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; align-items: start; }
