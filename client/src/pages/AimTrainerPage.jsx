@@ -13,11 +13,9 @@ export default function AimTrainerPage() {
       </p>
       <h1>Aim Trainer</h1>
       <p className="muted">A warm-up, not a replacement for a full aim trainer. Use it before your first match.</p>
-      <section className="demo">
-        <Suspense fallback={<p className="muted">Loading…</p>}>
-          <AimTrainer />
-        </Suspense>
-      </section>
+      <Suspense fallback={<div className="sandbox sandbox-section muted">Loading…</div>}>
+        <AimTrainer />
+      </Suspense>
     </div>
   );
 }

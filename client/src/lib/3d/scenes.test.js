@@ -5,7 +5,7 @@ import { EYE_HEIGHT } from './models.js';
 import { aimScene, mapScene, peekScene, strafeScene } from './scenes.js';
 import { aimToWorld, MAP_OVERVIEW, mapToWorld, throwView } from './world.js';
 
-const COLORS = { bg: '#0b0e14', surface: '#131822', surface2: '#1b2230', border: '#2a3344', text: '#e8edf5', muted: '#9aa7bb', accent: '#3ddc97', warn: '#ffc857', danger: '#ff6b6b' };
+const COLORS = { bg: '#0b0e14', surface: '#131822', surface2: '#1b2230', border: '#2a3344', text: '#e8edf5', muted: '#9aa7bb', accent: '#ff4655', ok: '#3ddc97', warn: '#ffc857', danger: '#ff6b6b' };
 const colorOf = (model) => `#${model.userData.body.color.getHexString()}`;
 
 // Where a world point appears on screen: x and y from -1 to 1 when it is in the picture.
@@ -22,10 +22,10 @@ test('peek: the player who sees first is green, the other yellow, both grey when
   const view = peekScene(COLORS);
   const { defender, peeker } = view.parts;
   view.update({ peekerDist: 2, defenderDist: 8, winner: 'defender', camera: 'overview' });
-  assert.equal(colorOf(defender), COLORS.accent);
+  assert.equal(colorOf(defender), COLORS.ok);
   assert.equal(colorOf(peeker), COLORS.warn);
   view.update({ peekerDist: 8, defenderDist: 8, winner: 'peeker', camera: 'overview' });
-  assert.equal(colorOf(peeker), COLORS.accent);
+  assert.equal(colorOf(peeker), COLORS.ok);
   view.update({ peekerDist: 8, defenderDist: 8, winner: 'even', camera: 'overview' });
   assert.equal(colorOf(defender), COLORS.muted);
   assert.equal(colorOf(peeker), COLORS.muted);
@@ -72,7 +72,7 @@ test('counter-strafe: the player follows lib/strafe.js x, changes colour with ac
   assert.equal(tracer.visible, false);
   view.update({ x: 40, v: 0, accurate: true, shot: true });
   assert.equal(player.position.x, -5.6);
-  assert.equal(colorOf(player), COLORS.accent);
+  assert.equal(colorOf(player), COLORS.ok);
   assert.equal(tracer.visible, true);
   for (const x of [-6, 6]) {
     for (const y of [0, 1.8]) assert.ok(inFrame(view.camera, { x, y, z: 0 }), `player at ${x}, height ${y}`);

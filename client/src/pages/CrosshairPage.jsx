@@ -1,38 +1,61 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePageTitle } from '../hooks/usePageTitle.js';
-import { DEFAULT_CROSSHAIR, CROSSHAIR_LIMITS, crosshairRects, cs2Commands, valorantSettings } from '../lib/crosshair.js';
-import { setupCanvas } from '../lib/browser.js';
-import Field from '../components/Field.jsx';
-import Markdown from '../components/Markdown.jsx';
+import { DEFAULT_CROSSHAIR, CROSSHAIR_LIMITS, CROSSHAIR_PRESETS, presetOf, crosshairRects, cs2Commands, valorantSettings } from '../lib/crosshair.js';
+import Sandbox from '../components/Sandbox.jsx';
+import Slider from '../components/Slider.jsx';
+import Tabs from '../components/Tabs.jsx';
 
-const SCALE = 4;
-const CENTRES = [160, 480];
+const PRESET_TABS = CROSSHAIR_PRESETS.map((p) => [p.id, p.label]);
+const GAME_TABS = [
+  ['cs2', 'CS2', 'Counter-Strike 2'],
+  ['valorant', 'Valorant'],
+];
+
+// The preview at 4×, on a light and on a dark background. It is SVG so CSS can morph one crosshair into the next.
+function Preview({ c }) {
+  // The four arms and the dot are always there and fade out when off, so a preset can shrink one away instead of dropping it.
+  const rects = crosshairRects({ ...c, length: c.length || 0.01, dot: true }).map((r, i) => ({ ...r, show: i < 4 ? c.length > 0 : c.dot }));
+  return (
+    <svg className="crosshair-preview" viewBox="0 0 160 70" role="img" aria-label="Crosshair preview">
+      <rect width="80" height="70" fill="#8a94a6" />
+      <rect x="80" width="80" height="70" fill="#1c2530" />
+      {[40, 120].map((cx) => (
+        <g key={cx} transform={`translate(${cx} 35)`}>
+          {/* all outlines before any colour: where arms meet (gap 0) a later outline would paint over an earlier arm */}
+          {rects.map((r, i) => (
+            <rect key={`outline${i}`} x={r.x - 1} y={r.y - 1} width={r.w + 2} height={r.h + 2} fill="#000" opacity={r.show && c.outline ? 1 : 0} />
+          ))}
+          {rects.map((r, i) => (
+            <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} fill={c.color} opacity={r.show ? 1 : 0} />
+          ))}
+        </g>
+      ))}
+    </svg>
+  );
+}
 
 export default function CrosshairPage() {
   usePageTitle('Crosshair Generator');
   const [c, setC] = useState(DEFAULT_CROSSHAIR);
   const set = (key, value) => setC((old) => ({ ...old, [key]: value }));
-  const canvasRef = useRef(null);
+  const [game, setGame] = useState('cs2');
 
-  useEffect(() => {
-    const ctx = setupCanvas(canvasRef.current, 640, 240);
-    ctx.fillStyle = '#8a94a6';
-    ctx.fillRect(0, 0, 320, 240);
-    ctx.fillStyle = '#1c2530';
-    ctx.fillRect(320, 0, 320, 240);
-    const rects = crosshairRects(c);
-    const fill = (cx, r, grow) => ctx.fillRect(cx + (r.x - grow) * SCALE, 120 + (r.y - grow) * SCALE, (r.w + 2 * grow) * SCALE, (r.h + 2 * grow) * SCALE);
-    for (const cx of CENTRES) {
-      // All outlines before any colour: where arms meet (gap 0) a later outline would paint over an earlier arm.
-      if (c.outline) {
-        ctx.fillStyle = '#000';
-        for (const r of rects) fill(cx, r, 1);
-      }
-      ctx.fillStyle = c.color;
-      for (const r of rects) fill(cx, r, 0);
-    }
-  }, [c]);
+  const commands = cs2Commands(c);
+  const settings = valorantSettings(c);
+  const config = game === 'cs2' ? commands : settings.map(([setting, value]) => `${setting}: ${value}`).join('\n');
+
+  const slider = (key, label) => (
+    <Slider
+      label={label}
+      readout={<output>{c[key]} px</output>}
+      value={c[key]}
+      min={CROSSHAIR_LIMITS[key][0]}
+      max={CROSSHAIR_LIMITS[key][1]}
+      step={1}
+      onChange={(value) => set(key, Number(value))}
+    />
+  );
 
   return (
     <div className="container stack">
@@ -41,63 +64,76 @@ export default function CrosshairPage() {
       </p>
       <h1>Crosshair Generator</h1>
 
-      <div className="card">
-        <div className="form-grid">
-          <Field label="Colour">
-            <input type="color" value={c.color} onChange={(e) => set('color', e.target.value)} />
-          </Field>
-          <Field label={`Length: ${c.length} px`}>
-            <input type="range" step="1" min={CROSSHAIR_LIMITS.length[0]} max={CROSSHAIR_LIMITS.length[1]} value={c.length} onChange={(e) => set('length', Number(e.target.value))} />
-          </Field>
-          <Field label={`Thickness: ${c.thickness} px`}>
-            <input type="range" step="1" min={CROSSHAIR_LIMITS.thickness[0]} max={CROSSHAIR_LIMITS.thickness[1]} value={c.thickness} onChange={(e) => set('thickness', Number(e.target.value))} />
-          </Field>
-          <Field label={`Gap: ${c.gap} px`}>
-            <input type="range" step="1" min={CROSSHAIR_LIMITS.gap[0]} max={CROSSHAIR_LIMITS.gap[1]} value={c.gap} onChange={(e) => set('gap', Number(e.target.value))} />
-          </Field>
+      <Sandbox title="Crosshair" onReset={() => setC(DEFAULT_CROSSHAIR)} config={config}>
+        <div className="sandbox-split">
+          <div className="sandbox-section">
+            <div className="control">
+              <span className="control-label">Preset</span>
+              <Tabs
+                label="Preset"
+                options={PRESET_TABS}
+                value={presetOf(c)}
+                onChange={(id) => setC((old) => ({ ...old, ...CROSSHAIR_PRESETS.find((p) => p.id === id).shape }))}
+              />
+            </div>
+            {slider('length', 'Length')}
+            {slider('thickness', 'Thickness')}
+            {slider('gap', 'Gap')}
+            <div className="row">
+              <label className="row">
+                <input type="color" className="swatch" value={c.color} onChange={(e) => set('color', e.target.value)} />
+                Colour
+              </label>
+              <label className="row">
+                <input type="checkbox" checked={c.dot} onChange={(e) => set('dot', e.target.checked)} />
+                Centre dot
+              </label>
+              <label className="row">
+                <input type="checkbox" checked={c.outline} onChange={(e) => set('outline', e.target.checked)} />
+                Black outline
+              </label>
+            </div>
+          </div>
+          <div className="sandbox-section">
+            <Preview c={c} />
+            <p className="muted">Preview at 4× size on a light and a dark background.</p>
+          </div>
         </div>
-        <div className="row">
-          <label className="row">
-            <input type="checkbox" checked={c.dot} onChange={(e) => set('dot', e.target.checked)} />
-            Centre dot
-          </label>
-          <label className="row">
-            <input type="checkbox" checked={c.outline} onChange={(e) => set('outline', e.target.checked)} />
-            Black outline
-          </label>
-          <button type="button" className="btn btn-small" onClick={() => setC(DEFAULT_CROSSHAIR)}>
-            Reset
-          </button>
+
+        <div className="sandbox-section sandbox-output">
+          <Tabs label="Settings for" options={GAME_TABS} value={game} onChange={setGame} />
+          <div key={game} className="mode-content">
+            {game === 'cs2' ? (
+              <>
+                <p className="muted">Paste into the console. The conversion from pixels is approximate, so fine-tune the size and gap in game.</p>
+                <pre>
+                  <code>{commands}</code>
+                </pre>
+              </>
+            ) : (
+              <>
+                <p className="muted">Enter these by hand in Settings → Crosshair.</p>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Setting</th>
+                      <th>Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {settings.map(([setting, value]) => (
+                      <tr key={setting}>
+                        <td>{setting}</td>
+                        <td>{value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+          </div>
         </div>
-      </div>
-
-      <div className="demo">
-        <canvas ref={canvasRef} role="img" aria-label="Crosshair preview" />
-        <p className="muted">Preview at 4× size on a light and a dark background.</p>
-      </div>
-
-      <h2>Counter-Strike 2</h2>
-      <p className="muted">Paste into the console. The conversion from pixels is approximate, so fine-tune the size and gap in game.</p>
-      <Markdown>{'```\n' + cs2Commands(c) + '\n```'}</Markdown>
-
-      <h2>Valorant</h2>
-      <p className="muted">Enter these by hand in Settings → Crosshair.</p>
-      <table>
-        <thead>
-          <tr>
-            <th>Setting</th>
-            <th>Value</th>
-          </tr>
-        </thead>
-        <tbody>
-          {valorantSettings(c).map(([setting, value]) => (
-            <tr key={setting}>
-              <td>{setting}</td>
-              <td>{value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      </Sandbox>
     </div>
   );
 }

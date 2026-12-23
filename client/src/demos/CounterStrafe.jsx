@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ACCURATE_SPEED, STANDING, strafeStep, judgeShot } from '../lib/strafe.js';
 import { strafeScene } from '../lib/3d/scenes.js';
 import { createStage, themeColors, webglAvailable } from '../lib/3d/stage.js';
+import Sandbox from '../components/Sandbox.jsx';
 
 const SHOT_MS = 150;
 
@@ -95,6 +96,15 @@ export default function CounterStrafe() {
     press('d', false);
   }
 
+  function reset() {
+    player.current = STANDING;
+    shotAt.current = -Infinity;
+    press('a', false);
+    press('d', false);
+    setMessage('');
+    setStreak(0);
+  }
+
   // Mouse and touch: the button is held like the key.
   const hold = (key) => ({
     onPointerDown: (event) => event.button === 0 && press(key, true),
@@ -102,41 +112,54 @@ export default function CounterStrafe() {
     onPointerLeave: () => press(key, false),
   });
 
+  const config = [`Game Sense counter-strafe drill: ${streak} clean in a row`, message].filter(Boolean).join('\n');
+
   return (
-    <div className="stack">
-      <p>Click the box, then hold A or D to strafe. To stop fast, tap the opposite key, then press Space to shoot. Shoot inside the green zone.</p>
-      {!webglAvailable() && <p className="alert">This browser has 3D graphics (WebGL) switched off, so the player cannot be shown. The speed bar and results still work.</p>}
-      <div className="strafe-area stack" tabIndex={0} role="group" aria-label="Counter-strafe practice area" onKeyDown={keyDown} onKeyUp={keyUp} onBlur={blur}>
-        <canvas ref={canvasRef} className="scene" onPointerDown={(event) => event.button === 0 && shoot()} />
-        <div className="row" aria-hidden="true">
-          <span className="muted">speed</span>
-          <span className="speed-meter">
-            <span className="speed-zone" style={{ width: `${ACCURATE_SPEED * 100}%` }} />
-            <span className="speed-fill" ref={fillRef} />
-          </span>
+    <Sandbox title="Strafing" onReset={reset} config={config}>
+      <div className="sandbox-section">
+        <p>Click the box, then hold A or D to strafe. To stop fast, tap the opposite key, then press Space to shoot. Shoot inside the green zone.</p>
+        {!webglAvailable() && <p className="alert">This browser has 3D graphics (WebGL) switched off, so the player cannot be shown. The speed bar and results still work.</p>}
+      </div>
+      <div className="strafe-area" tabIndex={0} role="group" aria-label="Counter-strafe practice area" onKeyDown={keyDown} onKeyUp={keyUp} onBlur={blur}>
+        <div className="sandbox-section sandbox-output">
+          <canvas ref={canvasRef} className="scene" onPointerDown={(event) => event.button === 0 && shoot()} />
+          <div className="row" aria-hidden="true">
+            <span className="muted">speed</span>
+            <span className="speed-meter">
+              <span className="speed-zone" style={{ width: `${ACCURATE_SPEED * 100}%` }} />
+              <span className="speed-fill" ref={fillRef} />
+            </span>
+          </div>
         </div>
-        <div className="row">
-          <kbd className={aDown ? 'pressed' : undefined} aria-hidden="true">
-            A
-          </kbd>
-          <kbd className={dDown ? 'pressed' : undefined} aria-hidden="true">
-            D
-          </kbd>
-          <button type="button" className="btn" {...hold('a')}>
-            ◀ Strafe left
-          </button>
-          <button type="button" className="btn" {...hold('d')}>
-            Strafe right ▶
-          </button>
-          <button type="button" className="btn" onClick={shoot}>
-            Shoot
-          </button>
+        <div className="sandbox-section sandbox-output">
+          <div className="row">
+            <kbd className={aDown ? 'pressed' : undefined} aria-hidden="true">
+              A
+            </kbd>
+            <kbd className={dDown ? 'pressed' : undefined} aria-hidden="true">
+              D
+            </kbd>
+            <button type="button" className="btn" {...hold('a')}>
+              ◀ Strafe left
+            </button>
+            <button type="button" className="btn" {...hold('d')}>
+              Strafe right ▶
+            </button>
+            <button type="button" className="btn" onClick={shoot}>
+              Shoot
+            </button>
+          </div>
         </div>
       </div>
-      <div role="status">
+      <div className="sandbox-section sandbox-output" role="status">
+        <dl className="readouts readouts-row">
+          <div>
+            <dt>Clean counter-strafes in a row</dt>
+            <dd>{streak}</dd>
+          </div>
+        </dl>
         {message && <p>{message}</p>}
-        <p>Clean counter-strafes in a row: {streak}</p>
       </div>
-    </div>
+    </Sandbox>
   );
 }

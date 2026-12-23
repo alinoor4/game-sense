@@ -97,7 +97,7 @@ export function peekScene(colors) {
     peeker.position.set(at.peeker.x, 0, at.peeker.z);
     defender.lookAt(at.peeker.x, 0, at.peeker.z);
     peeker.lookAt(at.defender.x, 0, at.defender.z);
-    const colorOf = (side) => (winner === 'even' ? colors.muted : winner === side ? colors.accent : colors.warn);
+    const colorOf = (side) => (winner === 'even' ? colors.muted : winner === side ? colors.ok : colors.warn);
     paint(defender, colorOf('defender'));
     paint(peeker, colorOf('peeker'));
 
@@ -132,7 +132,7 @@ export function strafeScene(colors) {
   scene.add(ground(60, colors));
   const end = strafeToWorld(600) + 0.8;
   for (const side of [-1, 1]) scene.add(block({ x: side * end, z: -1, width: 0.3, depth: 6, height: 0.5 }, colors)); // the ends of the lane
-  const player = mannequin(colors.accent, colors);
+  const player = mannequin(colors.ok, colors);
   player.rotation.y = Math.PI; // faces away from the camera, down the range
   const enemy = mannequin(colors.muted, colors);
   enemy.position.z = -12;
@@ -146,7 +146,7 @@ export function strafeScene(colors) {
   function update({ x, v, accurate, shot }) {
     player.position.x = strafeToWorld(x);
     player.rotation.z = -v * 0.12; // leans into the movement
-    paint(player, accurate ? colors.accent : colors.warn);
+    paint(player, accurate ? colors.ok : colors.warn);
     tracer.visible = shot;
     if (shot) {
       const muzzle = new Vector3(player.position.x - 0.07, 1.34, -0.75);

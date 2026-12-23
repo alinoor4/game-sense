@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { cssVar, setupCanvas } from '../lib/browser.js';
 import { TARGET, ENEMY_AT, typicalPath, trainedPath, travelPx } from '../lib/placement.js';
+import Sandbox from '../components/Sandbox.jsx';
 
 const W = 640;
 const H = 360;
@@ -14,10 +15,18 @@ const PANELS = [
 ];
 const TYPICAL_PX = travelPx(typicalPath);
 const TRAINED_PX = travelPx(trainedPath);
+const RESULTS = [
+  ['Typical habit, travel', `${TYPICAL_PX} px`],
+  ['Trained habit, travel', `${TRAINED_PX} px`],
+  ['Typical habit, on target after', '0.60 s'],
+  ['Trained habit, on target after', '0.33 s'],
+];
+const CONFIG = ['Game Sense crosshair placement comparison', ...RESULTS.map(([label, value]) => `${label}: ${value}`)].join('\n');
+// with reduced motion the demo starts paused
+const startsPaused = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export default function CrosshairCompare() {
-  // Read once: with reduced motion the demo starts paused.
-  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [paused, setPaused] = useState(startsPaused); // read once
   const canvasRef = useRef(null);
   const time = useRef(0);
 
@@ -25,10 +34,10 @@ export default function CrosshairCompare() {
     const ctx = setupCanvas(canvasRef.current, W, H);
     const bg = cssVar('--bg');
     const surface2 = cssVar('--surface-2');
-    const border = cssVar('--border');
-    const text = cssVar('--text');
+    const border = cssVar('--line');
+    const heading = cssVar('--heading');
     const muted = cssVar('--muted');
-    const accent = cssVar('--accent');
+    const ok = cssVar('--ok'); // the crosshair: the accent would vanish on the red enemy head
     const danger = cssVar('--danger');
     ctx.font = '16px sans-serif';
 
@@ -56,7 +65,7 @@ export default function CrosshairCompare() {
           ctx.arc(ox + TARGET.x, TARGET.y, 10, 0, 2 * Math.PI);
           ctx.fill();
         }
-        ctx.fillStyle = text;
+        ctx.fillStyle = heading;
         ctx.fillText(title, ox + 12, 28);
 
         // The trail: the 40 positions before this one (one per frame at 60 fps), oldest faintest.
@@ -72,7 +81,7 @@ export default function CrosshairCompare() {
         ctx.globalAlpha = 1;
 
         const at = path(t);
-        ctx.strokeStyle = accent;
+        ctx.strokeStyle = ok;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(ox + at.x - 7, at.y);
@@ -108,20 +117,32 @@ export default function CrosshairCompare() {
     return () => cancelAnimationFrame(frame);
   }, [paused]);
 
+  // from the start again, playing or paused as when the lesson opened
+  function reset() {
+    time.current = 0;
+    setPaused(startsPaused());
+  }
+
   return (
-    <div className="stack">
-      <p>Watch where each crosshair rests before the enemy appears, and how far it has to travel afterwards.</p>
-      <canvas ref={canvasRef} width={W} height={H} role="img" aria-label="Animation: a typical and a trained crosshair moving to an enemy's head as it appears at a corner" />
-      <p>
+    <Sandbox title="Placement" onReset={reset} config={CONFIG}>
+      <div className="sandbox-toolbar">
+        <p>Watch where each crosshair rests before the enemy appears, and how far it has to travel afterwards.</p>
         <button type="button" className="btn btn-small" onClick={() => setPaused((was) => !was)}>
           {paused ? 'Play' : 'Pause'}
         </button>
-      </p>
-      <div role="status">
-        <p>Typical habit: the crosshair travels about {TYPICAL_PX} px and is on target 0.60 s after the enemy appears.</p>
-        <p>Trained habit: about {TRAINED_PX} px, on target after 0.33 s.</p>
+      </div>
+      <div className="sandbox-section">
+        <canvas ref={canvasRef} width={W} height={H} role="img" aria-label="Animation: a typical and a trained crosshair moving to an enemy's head as it appears at a corner" />
+        <dl className="readouts">
+          {RESULTS.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
         <p className="muted">Illustration of the principle, not recorded match data.</p>
       </div>
-    </div>
+    </Sandbox>
   );
 }

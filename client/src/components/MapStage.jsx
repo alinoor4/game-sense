@@ -19,6 +19,7 @@ export default function MapStage({ map, selectedId, onSelect, showCallouts = tru
       <svg className="map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ color: 'var(--accent)' }}>
         {selected && (
           <line
+            key={selectedId} // a new element per lineup, so it fades in
             x1={selected.from.x * 100}
             y1={selected.from.y * 100}
             x2={selected.to.x * 100}
@@ -54,7 +55,7 @@ export default function MapStage({ map, selectedId, onSelect, showCallouts = tru
         );
       })}
       {selected && (
-        <span className="map-marker from" style={{ left: pct(selected.from.x), top: pct(selected.from.y) }} aria-hidden="true" />
+        <span key={`from-${selectedId}`} className="map-marker from" style={{ left: pct(selected.from.x), top: pct(selected.from.y) }} aria-hidden="true" />
       )}
     </div>
   );

@@ -5,9 +5,10 @@ import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer
 import { cssVar } from '../browser.js';
 import { disposeTree } from './models.js';
 
-// The theme colours the scene builders take, read from styles.css.
+// The theme colours the scene builders take, read from styles.css. `text` draws bright things (lines, flashes), so it
+// takes the heading colour.
 export function themeColors() {
-  const names = { bg: '--bg', surface: '--surface', surface2: '--surface-2', border: '--border', text: '--text', muted: '--muted', accent: '--accent', warn: '--warn', danger: '--danger' };
+  const names = { bg: '--bg', surface: '--surface', surface2: '--surface-2', border: '--line', text: '--heading', muted: '--muted', accent: '--accent', ok: '--ok', warn: '--warn', danger: '--danger' };
   return Object.fromEntries(Object.entries(names).map(([key, name]) => [key, cssVar(name)]));
 }
 

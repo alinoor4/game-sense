@@ -5,6 +5,17 @@ export const DEFAULT_CROSSHAIR = { color: '#00ff00', length: 6, thickness: 2, ga
 // [min, max] for the sliders
 export const CROSSHAIR_LIMITS = { length: [0, 20], thickness: [1, 6], gap: [0, 10] };
 
+// Starting points for the generator. Shapes only, so the reader's colour and outline stay.
+export const CROSSHAIR_PRESETS = [
+  { id: 'classic', label: 'Classic', shape: { length: 6, thickness: 2, gap: 3, dot: false } },
+  { id: 'compact', label: 'Compact', shape: { length: 4, thickness: 2, gap: 1, dot: false } },
+  { id: 'wide', label: 'Wide', shape: { length: 10, thickness: 2, gap: 6, dot: false } },
+  { id: 'dot', label: 'Dot', shape: { length: 0, thickness: 4, gap: 0, dot: true } },
+];
+
+// The preset a crosshair matches, or '' once any of its numbers has been changed.
+export const presetOf = (c) => CROSSHAIR_PRESETS.find(({ shape }) => Object.entries(shape).every(([key, value]) => c[key] === value))?.id ?? '';
+
 export function hexToRgb(hex) {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
   return m ? { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) } : { r: 0, g: 255, b: 0 };
