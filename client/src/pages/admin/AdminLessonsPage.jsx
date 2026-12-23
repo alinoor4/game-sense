@@ -95,7 +95,7 @@ export default function AdminLessonsPage() {
                   <td>{lesson.difficulty}</td>
                   <td>
                     {lesson.published ? (
-                      <span className="badge badge-accent">Published</span>
+                      <span className="badge badge-ok">Published</span>
                     ) : (
                       <span className="badge badge-warn">Draft</span>
                     )}

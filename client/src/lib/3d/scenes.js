@@ -160,8 +160,8 @@ export function strafeScene(colors) {
 }
 
 // ---------- aim trainer ----------
-// update({ target, radius, hot }): target in canvas units or null for none, radius in canvas units,
-// hot = the accent colour (flick target, or the cursor is on the tracking target), else the warning colour.
+// update({ target, radius, onTarget }): target in canvas units or null for none, radius in canvas units,
+// onTarget = whether the cursor is on the tracking target; null for a flick target, which is just there to hit.
 export function aimScene(colors) {
   const scene = baseScene(colors, { light: [5, 7, 14], shadowSize: 12, sky: 1.4, sun: 2 });
   const camera = new PerspectiveCamera(AIM_FOV, 16 / 9, 0.1, 100);
@@ -186,13 +186,13 @@ export function aimScene(colors) {
   sphere.visible = false;
   scene.add(back, bottom, left, right, ceiling, sphere);
 
-  function update({ target: point, radius, hot }) {
+  function update({ target: point, radius, onTarget }) {
     sphere.visible = Boolean(point);
     if (!point) return;
     const at = aimToWorld(point);
     sphere.position.set(at.x, at.y, 0);
     sphere.scale.setScalar(radius * AIM_SCALE);
-    paint(sphere, hot ? colors.accent : colors.warn);
+    paint(sphere, onTarget === null ? colors.accent : onTarget ? colors.ok : colors.warn);
   }
 
   return { scene, camera, target, update, parts: { sphere } };

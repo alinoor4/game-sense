@@ -37,10 +37,10 @@ test('throws: the arc starts in the hand, ends at the landing spot and flies hig
 test('throws: the camera stands behind the thrower, off to the side facing the middle of the map', () => {
   // throwing north (-z) from the left half: the middle of the map is to the thrower's right (+x)
   const left = throwView({ x: -20, z: 30 }, { x: -20, z: -10 });
-  assert.deepEqual(left.position, { x: -12, y: 7, z: 37 });
-  assert.deepEqual(left.target, { x: -20, y: 6, z: 10 });
+  assert.deepEqual(left.position, { x: -8, y: 11, z: 46 });
+  assert.deepEqual(left.target, { x: -20, y: 2, z: 20 });
   // the same throw from the right half: the camera moves to the thrower's left, still towards the middle
-  assert.equal(throwView({ x: 20, z: 30 }, { x: 20, z: -10 }).position.x, 12);
+  assert.equal(throwView({ x: 20, z: 30 }, { x: 20, z: -10 }).position.x, 8);
 });
 
 test('peek: players stand where lib/peek.js puts them, at the moment both can see each other', () => {

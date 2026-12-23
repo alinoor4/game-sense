@@ -31,6 +31,18 @@ test('motion: --spring is the SPRING config sampled over --dur-spring', () => {
   });
 });
 
+test('colour: one palette: the stylesheet names every colour once, and the images use the same ones', () => {
+  const COLOUR = /#[0-9a-f]{3,8}\b|(?:rgb|hsl)a?\([^)]*\)/gi;
+  const [, palette, rest] = /:root \{([\s\S]*?)\n\}([\s\S]*)/.exec(css.replaceAll('\r', ''));
+  // a mask's black means "visible", it is never seen
+  assert.deepEqual(rest.replace(/mask-image:[^;]+;/g, '').match(COLOUR) ?? [], [], 'use a token instead');
+  // an image file cannot read the stylesheet's variables, so its colours are copies
+  for (const file of ['favicon.svg', 'maps/training-yard.svg']) {
+    const svg = readFileSync(path.join(import.meta.dirname, '../public', file), 'utf8');
+    assert.deepEqual(svg.match(COLOUR).filter((colour) => !palette.includes(colour)), [], file);
+  }
+});
+
 test('colour: every text colour reaches 4.5:1 on every surface (WCAG AA)', () => {
   const luminance = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));

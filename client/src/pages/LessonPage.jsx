@@ -97,7 +97,7 @@ function CompleteButton({ lesson }) {
   return (
     <>
       <p className="row">
-        {done && <span className="badge badge-accent">Completed ✓</span>}
+        {done && <span className="badge badge-ok">Completed ✓</span>}
         {/* One button in a fixed position, with aria-disabled instead of disabled (a disabled button drops
             keyboard focus), so focus stays on it while it switches between the two states. */}
         <button type="button" className={done ? 'btn btn-small' : 'btn btn-primary'} aria-disabled={saving} onClick={toggle}>

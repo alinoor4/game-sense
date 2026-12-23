@@ -18,8 +18,8 @@ function Preview({ c }) {
   const rects = crosshairRects({ ...c, length: c.length || 0.01, dot: true }).map((r, i) => ({ ...r, show: i < 4 ? c.length > 0 : c.dot }));
   return (
     <svg className="crosshair-preview" viewBox="0 0 160 70" role="img" aria-label="Crosshair preview">
-      <rect width="80" height="70" fill="#8a94a6" />
-      <rect x="80" width="80" height="70" fill="#1c2530" />
+      <rect width="80" height="70" style={{ fill: 'var(--muted)' }} />
+      <rect x="80" width="80" height="70" style={{ fill: 'var(--surface-2)' }} />
       {[40, 120].map((cx) => (
         <g key={cx} transform={`translate(${cx} 35)`}>
           {/* all outlines before any colour: where arms meet (gap 0) a later outline would paint over an earlier arm */}

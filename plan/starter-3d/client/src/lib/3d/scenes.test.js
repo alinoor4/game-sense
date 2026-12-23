@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { EYE_HEIGHT } from './models.js';
 import { aimScene, mapScene, peekScene, strafeScene } from './scenes.js';
-import { aimToWorld, MAP_OVERVIEW, mapToWorld, throwView } from './world.js';
+import { aimToWorld, MAP_OVERVIEW, mapToWorld, throwArc, throwView } from './world.js';
 
 const COLORS = { bg: '#0b0e14', surface: '#131822', surface2: '#1b2230', border: '#2a3344', text: '#e8edf5', muted: '#9aa7bb', accent: '#3ddc97', warn: '#ffc857', danger: '#ff6b6b' };
 const colorOf = (model) => `#${model.userData.body.color.getHexString()}`;
@@ -142,6 +142,18 @@ test('lineup map: selecting moves the camera behind the thrower; other changes k
   assert.deepEqual(view.camera.position.toArray(), [1, 2, 3]);
   view.update({ selectedId: 's', kind: 'flash', showCallouts: false }); // the filter hides the selection
   assert.deepEqual(view.camera.position.toArray(), Object.values(MAP_OVERVIEW.position));
+});
+
+test('lineup map: selecting a lineup shows the whole throw, from the thrower to the landing spot', () => {
+  const near = { id: 'near', kind: 'smoke', from: { x: 0.5, y: 0.5 }, to: { x: 0.5, y: 0.48 } };
+  const far = { id: 'far', kind: 'flash', from: { x: 0, y: 0 }, to: { x: 1, y: 1 } };
+  const view = mapScene({ ...MAP, lineups: [...MAP.lineups, near, far] }, COLORS);
+  for (const { lineup, from, to, end } of view.parts.markers) {
+    view.update({ selectedId: lineup.id, kind: '', showCallouts: true });
+    const thrower = [{ ...from, y: 0 }, { ...from, y: 1.8 }];
+    for (const point of thrower) assert.ok(inFrame(view.camera, point), `${lineup.id}: thrower at height ${point.y}`);
+    assert.ok(throwArc(from, to, { endHeight: end }).every((point) => inFrame(view.camera, point)), `${lineup.id}: flight`);
+  }
 });
 
 test('lineup map: the overview shows the whole map, walls included', () => {
