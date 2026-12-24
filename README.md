@@ -21,7 +21,7 @@ It is a MERN project (MongoDB, Express, React, Node.js) for a university Web Tec
 
 ## Run it locally
 
-You need [Node.js](https://nodejs.org/) 22 or newer and about 2 GB of free disk space. You do not need to install MongoDB, because the server runs its own copy.
+You need Git, [Node.js](https://nodejs.org/) 22.12 or newer, and about 2 GB of free disk space. You do not need to install MongoDB, because the server runs its own copy.
 
 **1. Install everything and load the lessons**
 
