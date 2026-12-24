@@ -1,6 +1,6 @@
 import { usePageTitle } from '../hooks/usePageTitle.js';
 import { TOOLS } from '../lib/tools.js';
-import DocRow from '../components/DocRow.jsx';
+import Tile from '../components/Tile.jsx';
 
 export default function ToolsPage() {
   usePageTitle('Tools');
@@ -8,11 +8,9 @@ export default function ToolsPage() {
     <div className="container stack">
       <h1>Tools</h1>
       <p className="muted">Try the idea right away. Everything runs in your browser.</p>
-      <div className="rows">
+      <div className="tiles">
         {TOOLS.map((tool) => (
-          <DocRow key={tool.path} to={tool.path} title={tool.title}>
-            {tool.description}
-          </DocRow>
+          <Tile key={tool.path} to={tool.path} art={tool.art} title={tool.title} text={tool.description} foot="Open" />
         ))}
       </div>
     </div>

@@ -2,6 +2,12 @@
 // { games: [...], lessons: [...], maps: [...] }. No React and no fetching in this file.
 import { DIFFICULTIES } from './constants.js';
 
+// The drawing on a track's tile, a path in a 48 x 48 box: a crosshair, and the down-to-forward stick motion of a special move.
+export const GENRE_ART = {
+  fps: 'M24 3v13M24 32v13M3 24h13M32 24h13M24 10a14 14 0 1 0 0 28a14 14 0 1 0 0-28',
+  fighting: 'M10 4v18a16 16 0 0 0 16 16h16M34 30l8 8-8 8',
+};
+
 export const gameBySlug = (catalog, slug) => catalog.games.find((g) => g.slug === slug) || null;
 
 export const gameById = (catalog, id) => catalog.games.find((g) => g.id === id) || null;

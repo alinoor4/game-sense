@@ -4,6 +4,7 @@ import { ROUND_SECONDS, FLICK_RADIUS, TRACK_RADIUS, spawnTarget, trackingTarget,
 import { aimScene } from '../lib/3d/scenes.js';
 import { createStage, themeColors, webglAvailable } from '../lib/3d/stage.js';
 import { AIM_FOV } from '../lib/3d/world.js';
+import HitMarker from '../components/HitMarker.jsx';
 import Sandbox from '../components/Sandbox.jsx';
 import Tabs from '../components/Tabs.jsx';
 
@@ -25,6 +26,7 @@ export default function AimTrainer() {
   const [finished, setFinished] = useState(false);
   // Only what the results line shows; the round itself changes every frame and lives in `round`.
   const [score, setScore] = useState(NO_SCORE);
+  const [lastHit, setLastHit] = useState(null); // where the hit marker goes: { x, y } on the canvas
   const [secondsLeft, setSecondsLeft] = useState(ROUND_SECONDS);
   const canvasRef = useRef(null);
   const stageRef = useRef(null); // { view, stage } while the component is on the page
@@ -89,6 +91,7 @@ export default function AimTrainer() {
   function start() {
     round.current = { elapsed: 0, target: spawnTarget(), spawnedAt: performance.now(), pointer: null, inside: false, onTarget: 0, hits: 0, misses: 0, totalHitMs: 0 };
     setScore(NO_SCORE);
+    setLastHit(null);
     setSecondsLeft(ROUND_SECONDS);
     setFinished(false);
     setRunning(true);
@@ -121,6 +124,7 @@ export default function AimTrainer() {
       r.totalHitMs += now - r.spawnedAt;
       r.target = spawnTarget();
       r.spawnedAt = now;
+      setLastHit(point);
     } else {
       r.misses += 1;
     }
@@ -152,38 +156,50 @@ export default function AimTrainer() {
 
   return (
     <Sandbox title="Aim trainer" onReset={reset} config={config}>
-      <div className="sandbox-toolbar">
-        <Tabs
-          label="Drill mode"
-          options={MODES}
-          value={mode}
-          disabled={running}
-          onChange={(next) => {
-            setMode(next);
-            setFinished(false);
-            setScore(NO_SCORE);
-          }}
-        />
-        <button type="button" className="btn btn-primary" onClick={running ? stop : start}>
-          {running ? 'Stop' : 'Start'}
-        </button>
-      </div>
-      <div className="sandbox-section">
-        {/* keyed by mode, so the new drill's words and numbers fade in */}
-        <p key={mode} className="mode-content">
-          {INSTRUCTIONS[mode]}
-        </p>
-        {!webglAvailable() && <p className="alert">This browser has 3D graphics (WebGL) switched off, so the targets cannot be shown.</p>}
-        <div className="scene-wrap">
-          <canvas ref={canvasRef} className="scene aim-canvas" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerLeave={pointerLeave} />
-          {running && (
-            <span className="scene-hud" aria-hidden="true">
-              {secondsLeft}
-            </span>
-          )}
-          {!running && !finished && <span className="scene-message">Press Start</span>}
+      <div className="aim">
+        <div className="sandbox-toolbar">
+          <Tabs
+            label="Drill mode"
+            options={MODES}
+            value={mode}
+            disabled={running}
+            onChange={(next) => {
+              setMode(next);
+              setFinished(false);
+              setScore(NO_SCORE);
+            }}
+          />
+          <button type="button" className="btn btn-primary" onClick={running ? stop : start}>
+            {running ? 'Stop' : 'Start'}
+          </button>
         </div>
-        <div role="status">
+        <div className="sandbox-section aim-view">
+          {!webglAvailable() && <p className="alert">This browser has 3D graphics (WebGL) switched off, so the targets cannot be shown.</p>}
+          <div className="scene-wrap">
+            <canvas ref={canvasRef} className="scene aim-canvas" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerLeave={pointerLeave} />
+            {running && (
+              <span className="scene-hud" aria-hidden="true">
+                {secondsLeft}
+              </span>
+            )}
+            {running && lastHit && <HitMarker key={score.hits} style={{ left: `${(lastHit.x / W) * 100}%`, top: `${(lastHit.y / H) * 100}%` }} />}
+            {/* keyed by mode, so the new drill's words and numbers fade in */}
+            {!running && !finished && (
+              <p key={mode} className="scene-message mode-content">
+                {INSTRUCTIONS[mode]}
+              </p>
+            )}
+            {/* the round's result, large; screen readers get it from the status line below */}
+            {finished && (
+              <p className="scene-message aim-score" aria-hidden="true">
+                <strong>{results[0][1]}</strong>
+                <span>{results[0][0]}</span>
+                <span>{results.slice(1).map(([label, value]) => `${label}: ${value}`).join(' · ')}</span>
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="sandbox-section aim-results" role="status">
           {finished && <strong>Round finished.</strong>}
           <dl key={mode} className="readouts readouts-row mode-content">
             {[...results, ['FOV (vertical)', `${AIM_FOV}°`]].map(([label, value]) => (

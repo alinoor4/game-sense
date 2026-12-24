@@ -66,7 +66,7 @@ function Assessment({ catalog }) {
   }
 
   return (
-    <div className="container stack">
+    <div className="container container-narrow container-form stack">
       <h1>Skill assessment</h1>
       {step === 1 ? (
         <>
@@ -144,24 +144,26 @@ function Assessment({ catalog }) {
             Step 2 of 2: which sounds most like you?
           </h2>
           <form className="stack" onSubmit={onFinish}>
-            {QUESTIONS.map((question, i) => (
-              <fieldset key={question.text} className="card">
-                <legend>
-                  {i + 1}. {question.text}
-                </legend>
-                {question.options.map((option, j) => (
-                  <label key={option} className="row">
-                    <input
-                      type="radio"
-                      name={`q${i}`}
-                      checked={answers[i] === j}
-                      onChange={() => setAnswers((prev) => prev.map((a, k) => (k === i ? j : a)))}
-                    />
-                    {option}
-                  </label>
-                ))}
-              </fieldset>
-            ))}
+            <div className="questions">
+              {QUESTIONS.map((question, i) => (
+                <fieldset key={question.text} className="card">
+                  <legend>
+                    {i + 1}. {question.text}
+                  </legend>
+                  {question.options.map((option, j) => (
+                    <label key={option} className="row">
+                      <input
+                        type="radio"
+                        name={`q${i}`}
+                        checked={answers[i] === j}
+                        onChange={() => setAnswers((prev) => prev.map((a, k) => (k === i ? j : a)))}
+                      />
+                      {option}
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
+            </div>
             <p className="muted">
               {answered} of {QUESTIONS.length} answered
             </p>
