@@ -41,7 +41,7 @@ export default function AimTrainer() {
     const { view, stage } = stageRef.current;
     const radius = mode === 'flick' ? FLICK_RADIUS : TRACK_RADIUS;
     if (!running) {
-      view.update({ target: null, radius, hot: true });
+      view.update({ target: null, radius });
       stage.render();
       return undefined;
     }
@@ -78,7 +78,7 @@ export default function AimTrainer() {
         shownSeconds = seconds;
         setSecondsLeft(seconds);
       }
-      view.update({ target: r.target, radius, hot: mode === 'flick' || r.inside });
+      view.update({ target: r.target, radius, onTarget: mode === 'flick' ? null : r.inside });
       stage.render();
       frame = requestAnimationFrame(tick);
     };

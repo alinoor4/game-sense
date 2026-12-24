@@ -42,7 +42,8 @@ export function throwArc(from, to, { startHeight = 1.5, endHeight = 0, lift = ar
 }
 
 // The camera for one throw: behind the thrower and off to the side that faces the middle of the map
-// (straight behind, the flight path would look like a pole), looking at the middle of the throw.
+// (straight behind, the flight path would look like a pole). The numbers keep the whole throw in mapScene's 45° square
+// view at any distance, with the thrower as large as that allows.
 export function throwView(from, to) {
   const dx = to.x - from.x;
   const dz = to.z - from.z;
@@ -51,8 +52,8 @@ export function throwView(from, to) {
   const uz = dz / length;
   const side = uz * from.x - ux * from.z >= 0 ? 1 : -1; // +1: the thrower's right, (-uz, ux), points to the middle
   return {
-    position: { x: from.x - ux * 7 - uz * 8 * side, y: 7, z: from.z - uz * 7 + ux * 8 * side },
-    target: { x: from.x + dx * 0.5, y: arcLift(from, to) * 0.6, z: from.z + dz * 0.5 },
+    position: { x: from.x - ux * 16 - uz * 12 * side, y: 11, z: from.z - uz * 16 + ux * 12 * side },
+    target: { x: from.x + dx * 0.25, y: arcLift(from, to) * 0.2, z: from.z + dz * 0.25 },
   };
 }
 
