@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ACCURATE_SPEED, STANDING, strafeStep, judgeShot } from '../lib/strafe.js';
 import { strafeScene } from '../lib/3d/scenes.js';
 import { createStage, themeColors, webglAvailable } from '../lib/3d/stage.js';
+import HitMarker from '../components/HitMarker.jsx';
 import Sandbox from '../components/Sandbox.jsx';
 
 const SHOT_MS = 150;
+const ENEMY = { left: '50%', top: '44%' }; // where the camera, which never moves, shows the player being shot at
 
 export default function CounterStrafe() {
   const [aDown, setADown] = useState(false);
@@ -122,7 +124,10 @@ export default function CounterStrafe() {
       </div>
       <div className="strafe-area" tabIndex={0} role="group" aria-label="Counter-strafe practice area" onKeyDown={keyDown} onKeyUp={keyUp} onBlur={blur}>
         <div className="sandbox-section sandbox-output">
-          <canvas ref={canvasRef} className="scene" onPointerDown={(event) => event.button === 0 && shoot()} />
+          <div className="scene-wrap">
+            <canvas ref={canvasRef} className="scene" onPointerDown={(event) => event.button === 0 && shoot()} />
+            {streak > 0 && <HitMarker key={streak} style={ENEMY} />}
+          </div>
           <div className="row" aria-hidden="true">
             <span className="muted">speed</span>
             <span className="speed-meter">

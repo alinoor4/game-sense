@@ -6,6 +6,7 @@ import { usePageTitle } from '../hooks/usePageTitle.js';
 import { gameBySlug, orderedLessons, progressOfGame, sectionsWithLessons } from '../lib/catalog.js';
 import { SKILL_LABELS } from '../lib/constants.js';
 import DocRow from '../components/DocRow.jsx';
+import Progress from '../components/Progress.jsx';
 import NotFoundPage from './NotFoundPage.jsx';
 
 export default function GamePage() {
@@ -40,9 +41,7 @@ export default function GamePage() {
       <p className="muted">{game.description}</p>
       {user && total > 0 && (
         <>
-          <div className="progress">
-            <div style={{ width: `${percent}%` }} />
-          </div>
+          <Progress percent={percent} />
           <p className="muted">
             {done} of {total} lessons done
           </p>

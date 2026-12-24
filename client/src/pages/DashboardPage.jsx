@@ -2,10 +2,12 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCatalog } from '../context/CatalogContext.jsx';
 import { usePageTitle } from '../hooks/usePageTitle.js';
-import { gameById, progressOfGame, recommendLessons } from '../lib/catalog.js';
+import { GENRE_ART, gameById, progressOfGame, recommendLessons } from '../lib/catalog.js';
 import { SKILL_LABELS } from '../lib/constants.js';
 import { generateRoutine } from '../lib/routine.js';
 import DocRow from '../components/DocRow.jsx';
+import Progress from '../components/Progress.jsx';
+import Tile from '../components/Tile.jsx';
 
 export default function DashboardPage() {
   usePageTitle('Dashboard');
@@ -91,15 +93,13 @@ export default function DashboardPage() {
 
       <h2>Your progress</h2>
       {catalog.games.length === 0 && <p className="muted">No tracks yet.</p>}
-      <div className="rows">
+      <div className="tiles">
         {catalog.games.map((game) => {
           const { done, total, percent } = progressOfGame(catalog, game, user.completedLessons);
           return (
-            <DocRow key={game.id} to={`/games/${game.slug}`} title={game.name} meta={`${done} of ${total}`}>
-              <div className="progress">
-                <div style={{ width: `${percent}%` }} />
-              </div>
-            </DocRow>
+            <Tile key={game.id} to={`/games/${game.slug}`} art={GENRE_ART[game.genre]} title={game.name} foot={`${done} of ${total}`}>
+              <Progress percent={percent} />
+            </Tile>
           );
         })}
       </div>
